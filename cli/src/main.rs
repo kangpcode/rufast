@@ -269,12 +269,30 @@ fn handle(cmd: Commands) {
         Commands::DevWeb => println!("Starting dev:web..."),
         Commands::DevDesktop => println!("Starting dev:desktop..."),
         Commands::DevMobile => println!("Starting dev:mobile..."),
-        Commands::BuildWeb { embed } => println!("Building web (embed: {})...", embed),
-        Commands::BuildDesktop => println!("Building desktop..."),
+        Commands::BuildWeb { embed } => {
+            println!("Building web (embed: {})...", embed);
+            let status = std::process::Command::new("cargo")
+                .args(["build", "--release", "-p", "rufast-server"])
+                .status();
+            println!("status: {:?}", status);
+        }
+        Commands::BuildDesktop => {
+            println!("Building desktop...");
+            let status = std::process::Command::new("cargo")
+                .args(["build", "--release", "-p", "rufast-desktop"])
+                .status();
+            println!("status: {:?}", status);
+        }
         Commands::BuildMobile { apk, aab, ipa } => {
             println!("Building mobile (apk={} aab={} ipa={})...", apk, aab, ipa);
         }
-        Commands::Build { all } => println!("Building all: {}...", all),
+        Commands::Build { all } => {
+            println!("Building all: {}...", all);
+            let status = std::process::Command::new("cargo")
+                .args(["build", "--workspace", "--release"])
+                .status();
+            println!("status: {:?}", status);
+        }
     }
 }
 
