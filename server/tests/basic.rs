@@ -45,4 +45,3 @@ async fn action_endpoint_dispatches() {
     assert_eq!(body["status"], "ok");
     assert_eq!(body["echo"], "hi");
 }
-EOF
