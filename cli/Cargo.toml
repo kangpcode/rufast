@@ -15,4 +15,3 @@ rufast-core = { path = "../core" }
 rufast-compiler = { path = "../compiler" }
 clap = { workspace = true }
 uuid = { workspace = true }
-EOF
