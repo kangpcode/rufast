@@ -92,7 +92,7 @@ impl Tokens {
 mod tests {
     use super::*;
 
-    const SAMPLE: &str = r#"{
+    const SAMPLE: &str = r##"{
       "tints": {
         "aurora": {
           "light": {"bg":"#fff","surface":"#f5f3ff","text":"#1e1b4b","border":"#c4b5fd"},
@@ -103,7 +103,7 @@ mod tests {
       "blur": {"glass":22},
       "saturate": {"glass":180},
       "motion": {"duration_ms":200,"easing":"cubic-bezier(.4,0,.2,1)"}
-    }"#;
+    }"##;
 
     #[test]
     fn parse_tokens() {
@@ -120,4 +120,3 @@ mod tests {
         assert!(css.contains("--rf-blur-glass: 22px;"));
     }
 }
-EOF
