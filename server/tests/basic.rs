@@ -1,0 +1,48 @@
+use axum::body::Body;
+use axum::http::{Request, StatusCode};
+use http_body_util::BodyExt;
+use rufast_core::{AppConfig, Ctx, Db};
+use rufast_server::build_app;
+use std::sync::Arc;
+use tower::ServiceExt;
+
+#[tokio::test]
+async fn index_page_renders() {
+    let db = Db::connect("sqlite::memory:").await.unwrap();
+    let ctx = Ctx::new(db, Arc::new(AppConfig::default()), "req-1".into());
+    let app = build_app(ctx);
+
+    let resp = app
+        .oneshot(Request::builder().uri("/").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+    let body = String::from_utf8_lossy(&bytes);
+    assert!(body.contains("Rufast"));
+}
+
+#[tokio::test]
+async fn action_endpoint_dispatches() {
+    let db = Db::connect("sqlite::memory:").await.unwrap();
+    let ctx = Ctx::new(db, Arc::new(AppConfig::default()), "req-2".into());
+    let app = build_app(ctx);
+
+    let resp = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/health.ping")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"message":"hi"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+    let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(body["status"], "ok");
+    assert_eq!(body["echo"], "hi");
+}
+EOF
