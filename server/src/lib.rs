@@ -7,9 +7,8 @@ use axum::{
     Json,
 };
 use rufast_compiler::compile_web;
-use rufast_core::{Ctx, RufastError, AppConfig, action, init};
+use rufast_core::{Ctx, action, init};
 use serde_json::Value;
-use std::sync::Arc;
 use tower_http::cors::CorsLayer;
 
 #[derive(Clone)]
@@ -50,4 +49,3 @@ async fn action_handler(
         }
     }
 }
-EOF
