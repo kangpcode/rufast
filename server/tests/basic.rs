@@ -9,7 +9,7 @@ use tower::ServiceExt;
 #[tokio::test]
 async fn index_page_renders() {
     let db = Db::connect("sqlite::memory:").await.unwrap();
-    let ctx = Ctx::new(db, Arc::new(AppConfig::default()), "req-1".into());
+    let ctx = Ctx::new(db, Arc::new(AppConfig::default()), "req-1".to_string());
     let app = build_app(ctx);
 
     let resp = app
@@ -25,7 +25,7 @@ async fn index_page_renders() {
 #[tokio::test]
 async fn action_endpoint_dispatches() {
     let db = Db::connect("sqlite::memory:").await.unwrap();
-    let ctx = Ctx::new(db, Arc::new(AppConfig::default()), "req-2".into());
+    let ctx = Ctx::new(db, Arc::new(AppConfig::default()), "req-2".to_string());
     let app = build_app(ctx);
 
     let resp = app

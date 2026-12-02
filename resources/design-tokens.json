@@ -1,9 +1,29 @@
 {
-  "colors": {
-    "tint": {
-      "aurora": { "light": "#7C3AED", "dark": "#A78BFA" }
+  "tints": {
+    "aurora": {
+      "light": { "bg": "#faf5ff", "surface": "#f3e8ff", "text": "#3b0764", "border": "#d8b4fe" },
+      "dark": { "bg": "#1e1b4b", "surface": "#312e81", "text": "#e9d5ff", "border": "#4c1d95" }
+    },
+    "ocean": {
+      "light": { "bg": "#f0f9ff", "surface": "#e0f2fe", "text": "#0c4a6e", "border": "#7dd3fc" },
+      "dark": { "bg": "#0c4a6e", "surface": "#075985", "text": "#bae6fd", "border": "#0369a1" }
+    },
+    "sunset": {
+      "light": { "bg": "#fff7ed", "surface": "#ffedd5", "text": "#7c2d12", "border": "#fdba74" },
+      "dark": { "bg": "#431407", "surface": "#7c2d12", "text": "#fed7aa", "border": "#9a3412" }
+    },
+    "mint": {
+      "light": { "bg": "#f0fdf4", "surface": "#dcfce7", "text": "#14532d", "border": "#86efac" },
+      "dark": { "bg": "#14532d", "surface": "#166534", "text": "#bbf7d0", "border": "#15803d" }
+    },
+    "lavender": {
+      "light": { "bg": "#f5f3ff", "surface": "#ede9fe", "text": "#4c1d95", "border": "#c4b5fd" },
+      "dark": { "bg": "#2e1065", "surface": "#4c1d95", "text": "#ddd6fe", "border": "#5b21b6" }
     }
   },
-  "radius": { "clay": 24 },
-  "blur": { "glass": 22 }
+  "radius": { "clay": 24, "glass": 20 },
+  "blur": { "glass": 22 },
+  "saturate": { "glass": 180 },
+  "motion": { "duration_ms": 200, "easing": "cubic-bezier(.4,0,.2,1)" }
 }
+EOF
