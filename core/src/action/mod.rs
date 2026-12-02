@@ -1,0 +1,102 @@
+//! Unified Controller: transport-agnostic actions.
+
+use crate::ctx::Ctx;
+use crate::error::RufastError;
+use crate::validation::{Validate, validate_input};
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex};
+
+pub mod health;
+
+#[derive(Debug, Clone)]
+pub struct ActionMeta {
+    pub name: &'static str,
+    pub http: Option<&'static str>,
+    pub ipc: Option<&'static str>,
+}
+
+pub type InvokeFn = Arc<
+    dyn Fn(Ctx, Value) -> Pin<Box<dyn Future<Output = Result<Value, RufastError>> + Send>>
+        + Send
+        + Sync,
+>;
+
+pub struct ActionEntry {
+    pub name: &'static str,
+    pub http: Option<&'static str>,
+    pub ipc: Option<&'static str>,
+    pub invoke: InvokeFn,
+}
+
+impl ActionEntry {
+    pub fn meta(&self) -> ActionMeta {
+        ActionMeta {
+            name: self.name,
+            http: self.http,
+            ipc: self.ipc,
+        }
+    }
+}
+
+#[async_trait]
+pub trait Action: Send + Sync + 'static {
+    const NAME: &'static str;
+    const HTTP: Option<&'static str> = None;
+    const IPC: Option<&'static str> = None;
+
+    type Input: for<'de> Deserialize<'de> + Serialize + Validate + Send + Sync + 'static;
+    type Output: Serialize + Send + Sync + 'static;
+
+    async fn handle(ctx: Ctx, input: Self::Input) -> Result<Self::Output, RufastError>;
+}
+
+static REGISTRY: Mutex<Vec<ActionEntry>> = Mutex::new(Vec::new());
+
+pub fn register<A: Action>() {
+    let invoke: InvokeFn = Arc::new(move |ctx, input| {
+        Box::pin(async move {
+            let parsed: A::Input = serde_json::from_value(input)
+                .map_err(|e| RufastError::BadRequest(e.to_string()))?;
+            validate_input(&parsed)?;
+            let out = A::handle(ctx, parsed).await?;
+            serde_json::to_value(out).map_err(|e| RufastError::Internal(e.to_string()))
+        })
+    });
+
+    let entry = ActionEntry {
+        name: A::NAME,
+        http: A::HTTP,
+        ipc: A::IPC,
+        invoke,
+    };
+    let mut guard = REGISTRY.lock().expect("registry lock");
+    if guard.iter().any(|e| e.name == entry.name) {
+        return;
+    }
+    guard.push(entry);
+}
+
+pub fn list() -> Vec<ActionMeta> {
+    REGISTRY
+        .lock()
+        .expect("registry lock")
+        .iter()
+        .map(|e| e.meta())
+        .collect()
+}
+
+pub async fn dispatch(ctx: Ctx, name: &str, input: Value) -> Result<Value, RufastError> {
+    let invoke = {
+        let guard = REGISTRY.lock().expect("registry lock");
+        guard
+            .iter()
+            .find(|e| e.name == name)
+            .map(|e| e.invoke.clone())
+            .ok_or_else(|| RufastError::NotFound(format!("action '{}' not found", name)))?
+    };
+    invoke(ctx, input).await
+}

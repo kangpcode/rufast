@@ -1,0 +1,15 @@
+[package]
+name = "rufast-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "rufast"
+path = "src/main.rs"
+
+[dependencies]
+rufast-core = { path = "../core" }
+clap = { workspace = true }

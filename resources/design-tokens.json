@@ -1,0 +1,9 @@
+{
+  "colors": {
+    "tint": {
+      "aurora": { "light": "#7C3AED", "dark": "#A78BFA" }
+    }
+  },
+  "radius": { "clay": 24 },
+  "blur": { "glass": 22 }
+}

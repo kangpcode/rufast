@@ -1,0 +1,10 @@
+# Rust vendoring configuration for Rufast
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "libs/crates"
+
+# To populate libs/crates run:
+#   cargo vendor libs/crates
+# (or `rufast libs:install` once the CLI is available)

@@ -1,0 +1,20 @@
+# Rufast framework configuration
+[project]
+name = "rufast"
+version = "0.1.0"
+
+[targets]
+web = true
+desktop = true
+mobile = true
+
+[paths]
+views = "resources/views"
+migrations = "database/migrations"
+
+[database]
+default = "sqlite"
+# url overridden by DATABASE_URL in .env
+
+[ui]
+tokens = "resources/design-tokens.json"

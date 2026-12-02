@@ -1,0 +1,18 @@
+//! Rufast core: models, controllers, validation, auth, db, error.
+
+pub mod action;
+pub mod ctx;
+pub mod db;
+pub mod error;
+pub mod validation;
+
+pub use action::{Action, dispatch, list, register};
+pub use ctx::{AppConfig, AuthUser, Ctx};
+pub use db::{Db, connect_from_env};
+pub use error::RufastError;
+pub use validation::{Validate, ValidationErrors};
+
+/// Register all built-in actions.
+pub fn init() {
+    action::health::register_health();
+}

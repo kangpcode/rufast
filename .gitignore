@@ -1,0 +1,33 @@
+# Rust
+target/
+**/*.rs.bk
+Cargo.lock
+
+# Environment
+.env
+.env.local
+
+# Node / Astro
+node_modules/
+web/dist/
+web/.astro/
+
+# Flutter / Dart
+mobile/.dart_tool/
+mobile/build/
+.dart_tool/
+
+# Storage
+storage/logs/
+storage/cache/
+storage/compiled/
+storage/*.db
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
