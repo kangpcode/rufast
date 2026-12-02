@@ -70,7 +70,10 @@ impl Tokens {
         out.push_str(&format!("  --rf-radius-clay: {}px;\n", self.radius.clay));
         out.push_str(&format!("  --rf-radius-glass: {}px;\n", self.radius.glass));
         out.push_str(&format!("  --rf-blur-glass: {}px;\n", self.blur.glass));
-        out.push_str(&format!("  --rf-saturate-glass: {}%;\n", self.saturate.glass));
+        out.push_str(&format!(
+            "  --rf-saturate-glass: {}%;\n",
+            self.saturate.glass
+        ));
         out.push_str(&format!(
             "  --rf-motion-duration: {}ms;\n  --rf-motion-easing: {};\n",
             self.motion.duration_ms, self.motion.easing
