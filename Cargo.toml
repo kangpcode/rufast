@@ -5,6 +5,7 @@ members = [
     "server",
     "compiler",
     "cli",
+    "desktop",
 ]
 
 [workspace.package]
