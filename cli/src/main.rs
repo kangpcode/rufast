@@ -245,14 +245,33 @@ fn handle(cmd: Commands, json: bool) {
             let path = format!("core/src/requests/{}.rs", to_snake(&name));
             write_stub(&path, &format!("// Request: {}\n", name), force);
         }
-        Commands::Migrate => println!("Running migrations..."),
+        Commands::Migrate => {
+            let rt = match tokio::runtime::Runtime::new() {
+                Ok(rt) => rt,
+                Err(e) => {
+                    eprintln!("cannot start async runtime: {e}");
+                    return;
+                }
+            };
+            if rt.block_on(run_migrations()) != 0 {
+                std::process::exit(1);
+            }
+        }
         Commands::MigrateFresh { seed } => {
             println!("Fresh migration (seed: {})...", seed);
         }
         Commands::RouteList => {
             init_core();
-            for a in rufast_core::list() {
-                println!("{:<20} http={:?} ipc={:?}", a.name, a.http, a.ipc);
+            let list = rufast_core::list();
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string(&list).unwrap_or_else(|_| "[]".to_string())
+                );
+            } else {
+                for a in list {
+                    println!("{:<20} http={:?} ipc={:?}", a.name, a.http, a.ipc);
+                }
             }
         }
         Commands::KeyGenerate => {
