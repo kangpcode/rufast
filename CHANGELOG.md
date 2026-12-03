@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.15 (2026-12-03)
+- Hardened lock handling against poisoning in registry/middleware/server.
+
 ## 0.4.14 (2026-12-03)
 - Added `rufast update [--check]` for safe framework updates without overwriting project files.
 
