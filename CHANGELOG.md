@@ -1,0 +1,37 @@
+# Changelog
+
+All notable changes to Rufast are documented here.
+
+## 0.4.6 (2026-12-03)
+- Added benchmark comparison guide (`docs/BENCHMARKS.md`).
+- Removed "Laravel DX" wording from public docs.
+- Continued stability and discoverability improvements.
+
+## 0.4.5 (2026-12-03)
+- Scaffold now generates a CI workflow.
+- Added crates.io/docs.rs badges and SEO metadata.
+- Fixed crates.io keyword limit.
+
+## 0.4.4 (2026-12-03)
+- Crate README updated for crates.io.
+- Scaffold `.gitignore` ignores `AGENTS.md`.
+
+## 0.4.3 (2026-12-03)
+- Added target selection tests and strict target validation.
+
+## 0.4.2 (2026-12-03)
+- Strict target validation in `rufast new`.
+
+## 0.4.1 (2026-12-03)
+- Richer scaffold with starter migration/seeder.
+
+## 0.4.0 (2026-12-03)
+- Target selection for `rufast new` (`--target`).
+- Updated documentation.
+
+## 0.3.1 (2026-12-03)
+- Improved scaffold with Cargo.toml templates.
+- Alias `create-project`/`create` for `new`.
+
+## 0.2.2 (initial)
+- Initial published version.
