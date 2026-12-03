@@ -40,6 +40,8 @@ axum = { workspace = true }
 tower = { workspace = true }
 tower-http = { workspace = true }
 tokio = { workspace = true }
+tokio-stream = "0.1"
+futures-util = "0.3"
 tracing = { workspace = true }
 clap = { workspace = true }
 

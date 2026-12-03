@@ -34,7 +34,9 @@ pub fn build_app(ctx: Ctx) -> Router {
         .route("/", get(index_handler))
         .route("/assets/rufast-ui.css", get(stylesheet_handler))
         .route("/api/csrf", get(csrf_handler))
-        .route("/api/{action}", post(action_handler));
+        .route("/api/{action}", post(action_handler))
+        .route("/ws", get(crate::fastsocket::ws_handler))
+        .route("/stream", get(crate::faststream::sse_handler));
 
     for meta in crate::list() {
         let Some(http) = meta.http else { continue };
