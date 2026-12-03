@@ -1,8 +1,11 @@
 # rufast
 
+[![Crates.io](https://img.shields.io/crates/v/rufast.svg)](https://crates.io/crates/rufast)
+[![Docs.rs](https://docs.rs/rufast/badge.svg)](https://docs.rs/rufast)
+
 Full-stack, cross-platform framework (Laravel DX, Rust core, Web/Desktop/Mobile).
 
-Version: **0.4.4**
+Version: **0.4.5**
 
 This crate ships the `rufast` CLI and the unified framework facade used by
 generated projects.

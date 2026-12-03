@@ -10,8 +10,8 @@ homepage.workspace = true
 documentation = "https://docs.rs/rufast"
 readme = "README.md"
 description = "Rufast full-stack cross-platform framework: unified controller, compiler, server, desktop and CLI"
-keywords = ["rufast", "framework", "fullstack", "cli", "codegen"]
-categories = ["command-line-utilities", "development-tools", "web-programming"]
+keywords = ["rufast", "framework", "fullstack", "cli", "compiler"]
+categories = ["command-line-utilities", "development-tools", "web-programming", "gui"]
 
 [[bin]]
 name = "rufast"

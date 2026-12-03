@@ -846,6 +846,10 @@ fn scaffold_project(name: &str, db: &str, targets: &[String]) -> Result<(), Stri
                 "[package]\nname = \"{name}-core\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\nrufast = \"0.4\"\n"
             ),
         ),
+        (
+            ".github/workflows/ci.yml",
+            "name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: dtolnay/rust-toolchain@stable\n      - run: cargo fmt --check\n      - run: cargo clippy --workspace --all-targets -- -D warnings\n      - run: cargo test --workspace\n".to_string(),
+        ),
         ("core/src/lib.rs", format!("// Rufast core for {name}\n")),
     ];
 
