@@ -817,6 +817,14 @@ fn scaffold_project(name: &str, db: &str, targets: &[String]) -> Result<(), Stri
                 .replace("{name}", &name),
         ),
         ("resources/design-tokens.json", tokens_json.to_string()),
+        (
+            "database/migrations/0001_create_users_table.sql",
+            "-- Migration: create users table\nCREATE TABLE IF NOT EXISTS users (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    email TEXT NOT NULL UNIQUE,\n    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n".to_string(),
+        ),
+        (
+            "database/seeders/users.sql",
+            "-- Seeder: users\nINSERT INTO users (email) VALUES ('admin@example.com');\n".to_string(),
+        ),
         ("database/migrations/.gitkeep", String::new()),
         ("database/seeders/.gitkeep", String::new()),
         ("storage/logs/.gitkeep", String::new()),
