@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.16 (2026-12-03)
+- Aligned mobile backend directives with web/desktop for consistent multi-target output.
+
 ## 0.4.15 (2026-12-03)
 - Hardened lock handling against poisoning in registry/middleware/server.
 
