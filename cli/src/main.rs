@@ -169,6 +169,10 @@ enum Commands {
         #[arg(long)]
         all: bool,
     },
+    Update {
+        #[arg(long)]
+        check: bool,
+    },
 }
 
 fn main() {
@@ -519,6 +523,37 @@ fn handle(cmd: Commands, opts: Opts) -> i32 {
                 0
             } else {
                 1
+            }
+        }
+        Commands::Update { check } => {
+            if check {
+                opts.log("Checking for Rufast updates...");
+                if run_status("cargo", &["search", "rufast"]) {
+                    0
+                } else {
+                    1
+                }
+            } else if std::path::Path::new("Cargo.toml").exists() {
+                opts.log("Updating Rufast dependency in this project (no project files will be overwritten)...");
+                if run_status("cargo", &["update", "-p", "rufast"]) {
+                    opts.log("Rufast dependency updated. Run `cargo build` to verify.");
+                    0
+                } else {
+                    // Fall back to updating all dependencies if -p is unavailable.
+                    if run_status("cargo", &["update"]) {
+                        opts.log("Dependencies updated. Run `cargo build` to verify.");
+                        0
+                    } else {
+                        1
+                    }
+                }
+            } else {
+                opts.log("No Cargo.toml found; updating the Rufast CLI itself...");
+                if run_status("cargo", &["install", "rufast", "--force"]) {
+                    0
+                } else {
+                    1
+                }
             }
         }
     }

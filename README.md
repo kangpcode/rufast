@@ -22,6 +22,7 @@ rufast new myapp --db sqlite --target web,desktop
 cd myapp
 cp .env.example .env
 rufast key:generate
+rufast update [--check]
 rufast migrate:fresh --seed
 rufast serve --host 127.0.0.1 --port 3000
 ```
