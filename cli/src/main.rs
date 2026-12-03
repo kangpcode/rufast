@@ -172,6 +172,8 @@ enum Commands {
     Update {
         #[arg(long)]
         check: bool,
+        #[arg(long)]
+        cli: bool,
     },
 }
 
@@ -525,7 +527,7 @@ fn handle(cmd: Commands, opts: Opts) -> i32 {
                 1
             }
         }
-        Commands::Update { check } => {
+        Commands::Update { check, cli } => {
             if check {
                 opts.log("Checking for Rufast updates...");
                 if run_status("cargo", &["search", "rufast"]) {
