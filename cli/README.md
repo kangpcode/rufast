@@ -1,22 +1,65 @@
 # rufast
 
-The `rufast` facade crate and command-line interface for the
-[Rufast](https://github.com/kangpcode/rufast) framework. Re-exports
-`rufast-core`, `rufast-compiler`, `rufast-server`, and `rufast-desktop`, and ships the
-`rufast` binary.
+Full-stack, cross-platform framework (Laravel DX, Rust core, Web/Desktop/Mobile).
+
+Version: **0.4.4**
+
+This crate ships the `rufast` CLI and the unified framework facade used by
+generated projects.
+
+## Quick Install (Rust / crates.io)
 
 ```sh
-rufast new myapp --db sqlite
+cargo install rufast
+rufast new myapp --db sqlite            # alias: rufast create-project myapp
+rufast new myapp --db sqlite --target web,desktop
+cd myapp
+cp .env.example .env
+rufast key:generate
+rufast migrate:fresh --seed
+rufast serve --host 127.0.0.1 --port 3000
+```
+
+One-liner:
+
+```sh
+cargo install rufast && rufast new myapp --db sqlite
+```
+
+## Targets
+
+Choose at scaffold time with `--target`:
+`web`, `desktop`, `mobile`, `all`, or comma combinations
+(e.g. `web,desktop`).
+
+## Common Commands
+
+```sh
+rufast doctor
 rufast make:model User -m
+rufast make:controller UserController --resource
+rufast make:view welcome
+rufast make:migration create_users_table
 rufast migrate
 rufast migrate:fresh --seed
 rufast db:seed
 rufast route:list --json
 rufast compile --target all
 rufast key:generate
-rufast doctor
+rufast serve --host 127.0.0.1 --port 3000
 ```
 
 Global flags: `--verbose`, `--quiet`, `--no-ansi`, `--json`.
 
-License: MIT OR Apache-2.0.
+## Publishing
+
+Published to crates.io as `rufast`. Because `.cargo/config.toml` replaces
+crates-io with the vendored `libs/crates`, publish with:
+
+```sh
+cargo publish-crates -p rufast   # or: ./scripts/publish.sh
+```
+
+## License
+
+MIT OR Apache-2.0.
