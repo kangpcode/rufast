@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.23 (2026-12-03)
+- Added `--cli` flag to `rufast update` for reinstalling the CLI binary.
+
 ## 0.4.22 (2026-12-03)
 - Improved scaffold web template and README.
 
