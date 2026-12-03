@@ -79,8 +79,13 @@ impl<'a> Parser<'a> {
                 }
                 // also stop if stop directive begins
                 if end == start {
-                    // avoid infinite loop: consume one char
-                    end = start + 1;
+                    // avoid infinite loop: consume one UTF-8 character safely
+                    let ch_len = self.src[start..]
+                        .chars()
+                        .next()
+                        .map(|c| c.len_utf8())
+                        .unwrap_or(1);
+                    end = start + ch_len;
                 }
                 let text = self.src[start..end].to_string();
                 nodes.push(Node::Text {
@@ -172,18 +177,17 @@ impl<'a> Parser<'a> {
         }
         let name = self.src[name_start..self.pos].to_string();
         if closing {
-            // expect >
             while self.pos < self.src.len() && self.src.as_bytes()[self.pos] != b'>' {
                 self.pos += 1;
             }
             if self.pos < self.src.len() {
                 self.pos += 1;
             }
-            // closing tag produces no node; return text? We'll return a text placeholder
-            return Ok(Node::Text {
-                value: String::new(),
-                span: Span::new(start, self.pos),
-            });
+            return Err(self.err(
+                &format!("unexpected closing tag </{name}>"),
+                start,
+                "no matching opening tag",
+            ));
         }
 
         // parse attrs
@@ -299,7 +303,12 @@ impl<'a> Parser<'a> {
                         end += 1;
                     }
                     if end == start {
-                        end = start + 1;
+                        let ch_len = self.src[start..]
+                            .chars()
+                            .next()
+                            .map(|c| c.len_utf8())
+                            .unwrap_or(1);
+                        end = start + ch_len;
                     }
                     // check close tag at end? break handled above
                     let text = self.src[start..end].to_string();
@@ -314,6 +323,12 @@ impl<'a> Parser<'a> {
             // consume close tag
             if self.starts_with(&close_tag) {
                 self.pos += close_tag.len();
+            } else {
+                return Err(self.err(
+                    &format!("unclosed component <{name}>"),
+                    start,
+                    &format!("expected closing </{name}>"),
+                ));
             }
         }
 
@@ -441,6 +456,8 @@ impl<'a> Parser<'a> {
             // consume @endif
             if self.starts_with("@endif") {
                 self.pos += "@endif".len();
+            } else {
+                return Err(self.err("unclosed @if directive", start, "expected @endif"));
             }
 
             return Ok(Node::Directive(Directive {
@@ -479,8 +496,16 @@ impl<'a> Parser<'a> {
             } else if !end_tag.is_empty() {
                 children = self.parse_nodes(&[end_tag])?;
             }
-            if !end_tag.is_empty() && self.starts_with(end_tag) {
-                self.pos += end_tag.len();
+            if !end_tag.is_empty() {
+                if self.starts_with(end_tag) {
+                    self.pos += end_tag.len();
+                } else {
+                    return Err(self.err(
+                        &format!("unclosed @{keyword} directive"),
+                        start,
+                        &format!("expected {end_tag}"),
+                    ));
+                }
             }
 
             // For forelse, store empty branch in branches

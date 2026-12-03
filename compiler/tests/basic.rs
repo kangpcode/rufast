@@ -77,4 +77,21 @@ fn mobile_lowers_foreach_to_map() {
     let src = "@foreach ($items as $item)<Text>{{ $item }}</Text>@endforeach";
     let out = compile(src, Target::Mobile).unwrap();
     assert!(out.contains("...items.map((item) =>"), "out: {out}");
+    assert!(out.contains("Text('${item}')"), "out: {out}");
+}
+
+#[test]
+fn unclosed_component_and_directive_report_errors() {
+    assert!(compile_web("<Page><Heading>Oops").is_err());
+    assert!(compile_web("@if ($ok)Yes").is_err());
+    assert!(compile_web("@foreach ($xs as $x)Item").is_err());
+    assert!(compile_web("</Page>").is_err());
+}
+
+#[test]
+fn escapes_attribute_quotes_and_handles_utf8() {
+    let src = r#"<ClayButton label='a"b'>Halo Dunia 🎉 {braces}</ClayButton>"#;
+    let out = compile_web(src).unwrap();
+    assert!(out.contains("&quot;"), "out: {out}");
+    assert!(out.contains("🎉"), "out: {out}");
 }

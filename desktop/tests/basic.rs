@@ -33,3 +33,23 @@ async fn ipc_error_carries_request_id() {
     assert_eq!(err.code, "validation_failed");
     assert_eq!(err.request_id, "req-err");
 }
+
+#[tokio::test]
+async fn bridge_lists_actions_and_supports_per_call_request_id() {
+    let db = Db::connect("sqlite::memory:").await.unwrap();
+    let ctx = Ctx::new(db, Arc::new(AppConfig::default()), "default-id".to_string());
+    let bridge = IpcBridge::new(ctx);
+
+    assert!(bridge.has_action("health.ping"));
+    assert!(!bridge.list_actions().is_empty());
+
+    let out = bridge
+        .invoke_with_request_id(
+            "health.ping",
+            serde_json::json!({"message": "desktop"}),
+            "ipc-999",
+        )
+        .await
+        .unwrap();
+    assert_eq!(out["request_id"], "ipc-999");
+}

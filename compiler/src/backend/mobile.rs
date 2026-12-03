@@ -2,7 +2,7 @@
 //!
 //! Emits a Dart widget tree from the platform-agnostic IR. Text, interpolation
 //! and components map to Flutter widgets; control-flow directives lower to
-//! Dart collection operators (`if`/`-for`/spread). Anything that cannot be
+//! Dart collection operators (`if`/`for`/spread). Anything that cannot be
 //! expressed safely is emitted as a `// deferred` comment rather than wrong
 //! code.
 
@@ -79,7 +79,8 @@ fn render_node(node: &IrNode, out: &mut Vec<String>) {
         }
         IrNode::Comment { .. } => {}
         IrNode::Interpolation { expr, .. } => {
-            out.push(format!("Text({})", dart_string(&format!("{{{{{expr}}}"))));
+            let dart = dart_expr(expr);
+            out.push(format!("Text('${{{dart}}}')"));
         }
         IrNode::Component(c) => {
             let child_expr = render_children_expr(&c.children);
@@ -118,7 +119,7 @@ fn render_directive(d: &crate::ir::IrDirective, out: &mut Vec<String>) {
             out.push(format!("...{iterable}.map(({item}) => {body})"));
         }
         DirectiveKind::Forelse => {
-            let iterable = dart_expr(&d.args);
+            let (iterable, item) = parse_foreach(&d.args);
             let then_body = d
                 .branches
                 .first()
@@ -129,7 +130,7 @@ fn render_directive(d: &crate::ir::IrDirective, out: &mut Vec<String>) {
                 .get(1)
                 .map(|(_, b)| render_children_expr(b))
                 .unwrap_or_else(|| "const SizedBox.shrink()".to_string());
-            out.push(format!("...{iterable}.map((_item) => {then_body})"));
+            out.push(format!("...{iterable}.map(({item}) => {then_body})"));
             out.push(format!("if ({iterable}.isEmpty) {empty_body}"));
         }
         DirectiveKind::Isset => {

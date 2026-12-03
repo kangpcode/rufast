@@ -18,6 +18,10 @@ fn esc(s: &str) -> String {
         .replace('>', "&gt;")
 }
 
+fn esc_attr(s: &str) -> String {
+    esc(s).replace('"', "&quot;")
+}
+
 fn render_node(node: &IrNode, out: &mut String) {
     match node {
         IrNode::Text { value, .. } => out.push_str(&esc(value)),
@@ -120,7 +124,7 @@ fn render_node(node: &IrNode, out: &mut String) {
             let attrs: String = c
                 .attrs
                 .iter()
-                .map(|(k, v)| format!(" {}=\"{}\"", k, esc(v)))
+                .map(|(k, v)| format!(" {}=\"{}\"", k, esc_attr(v)))
                 .collect();
             if c.self_closing {
                 out.push_str(&format!("<{}{} />", c.name, attrs));
