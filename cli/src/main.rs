@@ -1123,7 +1123,16 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         let name = dir.to_str().unwrap().to_string();
 
-        scaffold_project(&name, "sqlite", &["web".to_string(), "desktop".to_string(), "mobile".to_string()]).expect("scaffold");
+        scaffold_project(
+            &name,
+            "sqlite",
+            &[
+                "web".to_string(),
+                "desktop".to_string(),
+                "mobile".to_string(),
+            ],
+        )
+        .expect("scaffold");
 
         assert!(dir.join("rufast.toml").exists());
         assert!(dir.join("resources/views/welcome.fast").exists());
