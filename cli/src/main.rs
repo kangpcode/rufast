@@ -748,11 +748,17 @@ fn collect_fast_files(dir: &Path) -> Vec<PathBuf> {
 }
 
 fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
+    let project_name = Path::new(name)
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or(name)
+        .to_string();
     let root = Path::new(name);
     if root.exists() {
         return Err(format!("directory '{name}' already exists"));
     }
     fs::create_dir_all(root).map_err(|e| format!("cannot create {name}: {e}"))?;
+    let name = project_name;
 
     let tokens_json = r##"{
   "tints": {
@@ -787,7 +793,7 @@ fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
         (
             "resources/views/welcome.fast",
             "{{-- welcome --}}\n<Page>\n  <Heading>Welcome to {name}</Heading>\n  <ClayButton action=\"health.ping\">Ping</ClayButton>\n</Page>\n"
-                .replace("{name}", name),
+                .replace("{name}", &name),
         ),
         ("resources/design-tokens.json", tokens_json.to_string()),
         ("database/migrations/.gitkeep", String::new()),
