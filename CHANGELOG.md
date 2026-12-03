@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.17 (2026-12-03)
+- Added graceful shutdown signal handling to Axum server.
+
 ## 0.4.16 (2026-12-03)
 - Aligned mobile backend directives with web/desktop for consistent multi-target output.
 
