@@ -26,6 +26,7 @@ cargo fmt --check
 ```sh
 cargo run -p rufast -- --help
 rufast new myapp --db sqlite
+rufast serve --host 127.0.0.1 --port 3000
 rufast migrate:fresh --seed
 rufast compile --target all
 ```

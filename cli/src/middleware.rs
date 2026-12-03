@@ -99,8 +99,8 @@ impl Middleware for RateLimiter {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ctx::AppConfig;
     use crate::Db;
+    use crate::ctx::AppConfig;
     use std::sync::Arc;
 
     async fn ctx(auth: bool) -> Ctx {
