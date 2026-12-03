@@ -1,5 +1,5 @@
 [package]
-name = "rufast-cli"
+name = "rufast"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,11 +7,11 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 homepage.workspace = true
-documentation = "https://docs.rs/rufast-cli"
+documentation = "https://docs.rs/rufast"
 readme = "README.md"
-description = "CLI tool (`rufast`) for scaffolding, compiling, migrating, and building Rufast apps"
-keywords = ["rufast", "cli", "scaffolding", "fullstack", "codegen"]
-categories = ["command-line-utilities", "development-tools"]
+description = "Rufast full-stack cross-platform framework: unified controller, compiler, server, desktop and CLI"
+keywords = ["rufast", "framework", "fullstack", "cli", "codegen"]
+categories = ["command-line-utilities", "development-tools", "web-programming"]
 
 [[bin]]
 name = "rufast"
@@ -21,6 +21,7 @@ path = "src/main.rs"
 rufast-core = { path = "../core", version = "0.2.2" }
 rufast-compiler = { path = "../compiler", version = "0.2.2" }
 rufast-server = { path = "../server", version = "0.2.2" }
+rufast-desktop = { path = "../desktop", version = "0.2.2" }
 clap = { workspace = true }
 uuid = { workspace = true }
 tokio = { workspace = true }

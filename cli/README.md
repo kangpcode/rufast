@@ -1,6 +1,9 @@
-# rufast-cli
+# rufast
 
-Command-line interface for the [Rufast](https://github.com/kangpcode/rufast) framework.
+The `rufast` facade crate and command-line interface for the
+[Rufast](https://github.com/kangpcode/rufast) framework. Re-exports
+`rufast-core`, `rufast-compiler`, `rufast-server`, and `rufast-desktop`, and ships the
+`rufast` binary.
 
 ```sh
 rufast new myapp --db sqlite

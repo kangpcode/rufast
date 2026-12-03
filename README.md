@@ -8,11 +8,11 @@ Version: **0.2.2**
 
 | Crate | Description |
 |---|---|
-| `rufast-core` | Unified Controller, error model, DB (SeaORM), validation, design tokens |
+| `rufast` | Facade crate + `rufast` CLI (scaffolding, compiling, migrating, building) |
+| `rufast-core` | Unified Controller, error model, DB, validation, design tokens |
 | `rufast-compiler` | `.fast` lexer/parser/AST/IR + Web/Desktop/Mobile backends |
 | `rufast-server` | Axum server (views + action endpoints) |
 | `rufast-desktop` | Tauri IPC bridge + vibrancy |
-| `rufast-cli` | `rufast` command-line tool |
 
 ## Build & Verify
 
@@ -42,7 +42,7 @@ MIT OR Apache-2.0.
 
 ## Publishing
 
-Crates are published to crates.io in dependency order (core → compiler → server → desktop → cli).
+Crates are published to crates.io in dependency order (core → compiler → server → desktop → **rufast**).
 Because `.cargo/config.toml` replaces crates-io with the vendored `libs/crates`, use the
 `publish-crates` alias (adds `--registry crates.io`) or the helper script. Push a `v*` tag
 (or run the **Publish** workflow) with the `CARGO_REGISTRY_TOKEN` secret set:
