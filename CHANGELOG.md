@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.10 (2026-12-03)
+- Added brand assets (icon, square, landscape) and reduced package size.
+
 ## 0.4.9 (2026-12-03)
 - Added GitHub Release workflow with `.crate` assets.
 - Consistent version bump and release automation.
