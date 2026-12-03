@@ -73,7 +73,7 @@ pub fn register<A: Action>() {
         ipc: A::IPC,
         invoke,
     };
-    let mut guard = REGISTRY.lock().expect("registry lock");
+    let mut guard = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
     if guard.iter().any(|e| e.name == entry.name) {
         return;
     }
@@ -83,7 +83,7 @@ pub fn register<A: Action>() {
 pub fn list() -> Vec<ActionMeta> {
     REGISTRY
         .lock()
-        .expect("registry lock")
+        .unwrap_or_else(|e| e.into_inner())
         .iter()
         .map(|e| e.meta())
         .collect()
@@ -93,14 +93,14 @@ pub fn list() -> Vec<ActionMeta> {
 pub fn exists(name: &str) -> bool {
     REGISTRY
         .lock()
-        .expect("registry lock")
+        .unwrap_or_else(|e| e.into_inner())
         .iter()
         .any(|e| e.name == name)
 }
 
 /// Suggest the closest registered action name for typo diagnostics.
 pub fn suggest(name: &str) -> Option<&'static str> {
-    let guard = REGISTRY.lock().expect("registry lock");
+    let guard = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
     guard
         .iter()
         .map(|e| (e.name, levenshtein(name, e.name)))
@@ -116,7 +116,7 @@ pub async fn dispatch(ctx: Ctx, name: &str, input: Value) -> Result<Value, Rufas
     }
 
     let invoke = {
-        let guard = REGISTRY.lock().expect("registry lock");
+        let guard = REGISTRY.lock().unwrap_or_else(|e| e.into_inner());
         guard
             .iter()
             .find(|e| e.name == name)

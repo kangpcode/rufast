@@ -93,7 +93,7 @@ async fn security_headers(req: Request<axum::body::Body>, next: Next) -> Respons
 }
 
 async fn csrf_handler(State(state): State<AppState>) -> Json<Value> {
-    let token = state.csrf.lock().map(|g| g.clone()).unwrap_or_default();
+    let token = state.csrf.lock().unwrap_or_else(|e| e.into_inner()).clone();
     Json(serde_json::json!({ "token": token }))
 }
 
@@ -126,7 +126,7 @@ async fn index_handler(
         state.ctx.auth.is_some(),
     )
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
-    let token = state.csrf.lock().map(|g| g.clone()).unwrap_or_default();
+    let token = state.csrf.lock().unwrap_or_else(|e| e.into_inner()).clone();
     let body = compiled
         .replace("{$message}", "Hello from Rufast")
         .replace("__RF_CSRF__", &token);

@@ -23,7 +23,7 @@ static MIDDLEWARE: Mutex<Vec<Arc<dyn Middleware>>> = Mutex::new(Vec::new());
 
 /// Register a middleware in the global pipeline.
 pub fn use_middleware<M: Middleware>(m: M) {
-    let mut guard = MIDDLEWARE.lock().expect("middleware lock");
+    let mut guard = MIDDLEWARE.lock().unwrap_or_else(|e| e.into_inner());
     if guard.iter().any(|e| e.name() == m.name()) {
         return;
     }
@@ -32,7 +32,7 @@ pub fn use_middleware<M: Middleware>(m: M) {
 
 /// All registered middleware.
 pub fn all() -> Vec<Arc<dyn Middleware>> {
-    MIDDLEWARE.lock().expect("middleware lock").clone()
+    MIDDLEWARE.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
 /// Reject calls that are not authenticated.
@@ -83,7 +83,7 @@ impl Middleware for RateLimiter {
             .map(|u| u.id.clone())
             .unwrap_or_else(|| "anon".to_string());
         let now = Instant::now();
-        let mut hits = self.hits.lock().expect("rate limiter lock");
+        let mut hits = self.hits.lock().unwrap_or_else(|e| e.into_inner());
         let entry = hits.entry(key).or_insert((now, 0));
         if now.duration_since(entry.0) > self.window {
             *entry = (now, 0);
