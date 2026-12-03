@@ -1,4 +1,4 @@
-use crate::compile::compile_web;
+use crate::compile::{FsViewLoader, compile_web_with_auth};
 use crate::{Ctx, Tokens, action, init};
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, Request, StatusCode, header};
@@ -91,7 +91,7 @@ async fn stylesheet_handler() -> impl IntoResponse {
 }
 
 async fn index_handler(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
 ) -> Result<Html<String>, (StatusCode, String)> {
     let template = [
         "resources/views/welcome.fast",
@@ -103,8 +103,8 @@ async fn index_handler(
     .unwrap_or_else(|| {
         r#"<Page><Heading>Rufast</Heading><Text>{{ $message }}</Text></Page>"#.to_string()
     });
-    let compiled =
-        compile_web(&template).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let compiled = compile_web_with_auth(&template, &FsViewLoader::default(), state.ctx.auth.is_some())
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     let body = compiled.replace("{$message}", "Hello from Rufast");
     let doc = format!(
         r#"<!DOCTYPE html>
