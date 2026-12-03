@@ -8,7 +8,7 @@
 
 Full-stack, cross-platform framework (Rust core, Web/Desktop/Mobile).
 
-Version: **0.4.19**
+Version: **0.4.20**
 
 ## Quick Install (Rust / crates.io)
 
