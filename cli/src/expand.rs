@@ -63,8 +63,72 @@ fn expand_nodes(nodes: Vec<Node>, loader: &dyn ViewLoader, depth: usize) -> Vec<
                     out.push(Node::Directive(expand_directive(d, loader, depth)));
                 }
             }
+            Node::Component(c) => {
+                if let Some(expanded) = try_expand_component(&c, loader, depth) {
+                    out.extend(expanded);
+                } else {
+                    let mut c = c;
+                    c.children = expand_nodes(c.children, loader, depth);
+                    out.push(Node::Component(c));
+                }
+            }
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+/// Resolve a user component `<x-name>` from `components/<name>.fast`.
+fn try_expand_component(c: &Component, loader: &dyn ViewLoader, depth: usize) -> Option<Vec<Node>> {
+    let name = c.name.strip_prefix("x-")?;
+    if depth >= MAX_DEPTH {
+        return None;
+    }
+    let src = loader.load(&format!("components/{name}"))?;
+    let tpl = Parser::new(&src).parse().ok()?;
+    let nodes = apply_props(tpl.nodes, &c.attrs, &c.children, loader, depth + 1);
+    Some(expand_nodes(nodes, loader, depth + 1))
+}
+
+/// Substitute component attributes into `$prop` interpolations and `@slot`.
+fn apply_props(
+    nodes: Vec<Node>,
+    attrs: &[(String, String)],
+    slot: &[Node],
+    loader: &dyn ViewLoader,
+    depth: usize,
+) -> Vec<Node> {
+    let mut out = Vec::new();
+    for node in nodes {
+        match node {
+            Node::Interpolation { expr, raw, span } => {
+                let key = expr.trim().strip_prefix('$').unwrap_or(expr.trim());
+                if let Some((_, v)) = attrs.iter().find(|(k, _)| k == key) {
+                    out.push(Node::Text {
+                        value: v.clone(),
+                        span,
+                    });
+                } else {
+                    out.push(Node::Interpolation { expr, raw, span });
+                }
+            }
+            Node::Directive(mut d) => {
+                if matches!(d.kind, DirectiveKind::Slot) {
+                    out.extend(slot.iter().cloned());
+                } else if matches!(d.kind, DirectiveKind::Props) {
+                    // `@props` only declares names; nothing to emit.
+                } else {
+                    d.children = apply_props(d.children, attrs, slot, loader, depth);
+                    d.branches = d
+                        .branches
+                        .into_iter()
+                        .map(|(c, ns)| (c, apply_props(ns, attrs, slot, loader, depth)))
+                        .collect();
+                    out.push(Node::Directive(d));
+                }
+            }
             Node::Component(mut c) => {
-                c.children = expand_nodes(c.children, loader, depth);
+                c.children = apply_props(c.children, attrs, slot, loader, depth);
                 out.push(Node::Component(c));
             }
             other => out.push(other),
@@ -183,6 +247,14 @@ mod tests {
         let mut m = HashMap::new();
         m.insert("header".into(), "<Heading>Hi</Heading>".into());
         m.insert("layout".into(), "<Page>@yield('content')</Page>".into());
+        m.insert(
+            "components/card".into(),
+            "<ClayCard>@slot</ClayCard>".into(),
+        );
+        m.insert(
+            "components/box".into(),
+            "<ClayCard><Text>{{ $title }}</Text></ClayCard>".into(),
+        );
         MapLoader(m)
     }
 
@@ -207,5 +279,21 @@ mod tests {
     fn missing_include_is_left_unresolved() {
         let html = crate::compile::compile_web("<Page>@include('missing')</Page>").unwrap();
         assert!(html.contains("<Page>"));
+    }
+
+    #[test]
+    fn component_slot_is_filled() {
+        let html = crate::compile::compile_web_with("<x-card>Body</x-card>", &loader()).unwrap();
+        assert!(html.contains("<ClayCard>"));
+        assert!(html.contains("Body"));
+        assert!(!html.contains("x-card"));
+    }
+
+    #[test]
+    fn component_props_are_substituted() {
+        let html =
+            crate::compile::compile_web_with("<x-box title=\"Hello\" />", &loader()).unwrap();
+        assert!(html.contains("Hello"));
+        assert!(!html.contains("$title"));
     }
 }
