@@ -33,7 +33,10 @@ enum Commands {
         pkg: String,
     },
     #[command(name = "libs:clean")]
-    LibsClean,
+    LibsClean {
+        #[arg(long)]
+        force: bool,
+    },
     About,
     Doctor,
     #[command(name = "make:model")]
@@ -167,9 +170,51 @@ fn handle(cmd: Commands, json: bool) {
                 Err(e) => eprintln!("{e}"),
             }
         }
-        Commands::LibsInstall => println!("Installing libs (rust/js/dart)..."),
-        Commands::LibsAdd { pkg } => println!("Adding package: {}", pkg),
-        Commands::LibsClean => println!("Cleaning libs..."),
+        Commands::LibsInstall => {
+            println!("Installing libs (rust/js/dart)...");
+            for dir in ["libs/crates", "libs/js", "libs/dart"] {
+                if let Err(e) = fs::create_dir_all(dir) {
+                    eprintln!("cannot create {dir}: {e}");
+                }
+            }
+            if which("cargo") {
+                println!("-> cargo vendor libs/crates");
+                run_status("cargo", &["vendor", "libs/crates"]);
+            } else {
+                println!("cargo missing; skipped rust vendoring");
+            }
+            if which("pnpm") {
+                println!("-> pnpm install --store-dir libs/js");
+                run_status("pnpm", &["install", "--store-dir", "libs/js"]);
+            } else {
+                println!("pnpm missing; skipped js install");
+            }
+            println!("Dart: run `flutter pub get` with PUB_CACHE=libs/dart");
+        }
+        Commands::LibsAdd { pkg } => {
+            if which("cargo") {
+                println!("-> cargo add {pkg}");
+                run_status("cargo", &["add", &pkg]);
+            } else {
+                eprintln!("cargo missing; cannot add {pkg}");
+            }
+        }
+        Commands::LibsClean { force } => {
+            if !force
+                && !is_ci()
+                && !confirm("Remove libs/crates, libs/js and libs/dart?")
+            {
+                println!("Aborted.");
+                return;
+            }
+            for dir in ["libs/crates", "libs/js", "libs/dart"] {
+                match fs::remove_dir_all(dir) {
+                    Ok(()) => println!("Removed {dir}"),
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                    Err(e) => eprintln!("cannot remove {dir}: {e}"),
+                }
+            }
+        }
         Commands::Doctor => {
             for tool in ["cargo", "node", "pnpm", "flutter"] {
                 let ok = which(tool);
@@ -631,6 +676,17 @@ fn which(tool: &str) -> bool {
         .output()
         .map(|o| o.status.success())
         .unwrap_or(false)
+}
+
+/// Run a command, returning whether it exited successfully.
+fn run_status(program: &str, args: &[&str]) -> bool {
+    match std::process::Command::new(program).args(args).status() {
+        Ok(s) => s.success(),
+        Err(e) => {
+            eprintln!("cannot run {program}: {e}");
+            false
+        }
+    }
 }
 
 fn chrono_like_timestamp() -> String {

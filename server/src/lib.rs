@@ -52,9 +52,15 @@ pub fn build_app(ctx: Ctx) -> Router {
 async fn index_handler(
     State(_state): State<AppState>,
 ) -> Result<Html<String>, (StatusCode, String)> {
-    let template = r#"<Page><Heading>Rufast</Heading><Text>{{ $message }}</Text></Page>"#;
-    let html =
-        compile_web(template).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    // Render a real view if present, otherwise fall back to a built-in page.
+    let template = ["resources/views/welcome.fast", "resources/views/index.fast"]
+        .iter()
+        .find_map(|p| std::fs::read_to_string(p).ok())
+        .unwrap_or_else(|| {
+            r#"<Page><Heading>Rufast</Heading><Text>{{ $message }}</Text></Page>"#.to_string()
+        });
+    let html = compile_web(&template)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     // Replace interpolation placeholder with a static message for the demo page.
     let html = html.replace("{$message}", "Hello from Rufast");
     Ok(Html(html))
