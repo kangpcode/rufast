@@ -1180,6 +1180,34 @@ mod tests {
     }
 
     #[test]
+    fn parses_targets() {
+        assert_eq!(
+            parse_targets("all").unwrap(),
+            vec!["web", "desktop", "mobile"]
+        );
+        assert_eq!(
+            parse_targets("web,desktop").unwrap(),
+            vec!["web", "desktop"]
+        );
+        assert!(parse_targets("foo").is_err());
+    }
+
+    #[test]
+    fn scaffold_honours_target_selection() {
+        let dir = std::env::temp_dir().join(format!("rufast-target-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let name = dir.to_str().unwrap().to_string();
+        scaffold_project(&name, "sqlite", &["web".to_string()]).expect("scaffold");
+        assert!(dir.join("resources/views/welcome.fast").exists());
+        assert!(!dir.join("desktop/README.md").exists());
+        assert!(!dir.join("mobile/README.md").exists());
+        let toml = fs::read_to_string(dir.join("rufast.toml")).unwrap();
+        assert!(toml.contains("web = true"));
+        assert!(toml.contains("desktop = false"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn parses_sqlite_file() {
         assert_eq!(
             sqlite_file("sqlite://storage/app.db?mode=rwc"),
