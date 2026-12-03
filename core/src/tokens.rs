@@ -63,7 +63,8 @@ impl Tokens {
         let p = path.as_ref();
         let raw = std::fs::read_to_string(p)
             .map_err(|e| format!("failed to read {}: {e}", p.display()))?;
-        Self::from_json_str(&raw).map_err(|e| format!("invalid tokens JSON in {}: {e}", p.display()))
+        Self::from_json_str(&raw)
+            .map_err(|e| format!("invalid tokens JSON in {}: {e}", p.display()))
     }
 
     /// Built-in default Liquid Glass + Claymorphism token set.
@@ -341,7 +342,10 @@ mod tests {
 
     #[test]
     fn parses_workspace_design_tokens_json() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../resources/design-tokens.json");
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../resources/design-tokens.json"
+        );
         let t = Tokens::from_file(path).expect("resources/design-tokens.json must parse");
         assert!(t.tints.contains_key("aurora"));
         assert!(t.tints.contains_key("ocean"));

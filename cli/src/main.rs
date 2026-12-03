@@ -1,7 +1,8 @@
 use clap::{Parser, Subcommand};
-use rufast_core::init as init_core;
+use rufast_core::{AppConfig, Ctx, Tokens, init as init_core};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 #[derive(Parser, Debug)]
 #[command(name = "rufast", version, about = "Rufast Framework by kangpcode")]
@@ -17,6 +18,28 @@ struct Cli {
 
     #[command(subcommand)]
     command: Option<Commands>,
+}
+
+#[derive(Clone, Copy)]
+struct Opts {
+    verbose: bool,
+    quiet: bool,
+    no_ansi: bool,
+    json: bool,
+}
+
+impl Opts {
+    fn log(&self, msg: &str) {
+        if !self.quiet && !self.json {
+            println!("{msg}");
+        }
+    }
+
+    fn debug(&self, msg: &str) {
+        if self.verbose && !self.quiet && !self.json {
+            println!("[verbose] {msg}");
+        }
+    }
 }
 
 #[derive(Subcommand, Debug)]
@@ -112,6 +135,7 @@ enum Commands {
     },
     #[command(name = "dev:web")]
     DevWeb,
+    Serve,
     #[command(name = "dev:desktop")]
     DevDesktop,
     #[command(name = "dev:mobile")]
@@ -141,16 +165,15 @@ enum Commands {
 
 fn main() {
     let cli = Cli::parse();
-    match cli.command {
-        None => println!("Rufast Framework by kangpcode"),
-        Some(cmd) => handle(cmd, cli.json),
-    }
-}
-
-fn handle(cmd: Commands, json: bool) {
-    match cmd {
-        Commands::About => {
-            if json {
+    let opts = Opts {
+        verbose: cli.verbose,
+        quiet: cli.quiet,
+        no_ansi: cli.no_ansi,
+        json: cli.json,
+    };
+    let code = match cli.command {
+        None => {
+            if opts.json {
                 println!(
                     "{}",
                     serde_json::json!({
@@ -160,78 +183,112 @@ fn handle(cmd: Commands, json: bool) {
                     })
                 );
             } else {
-                println!("Rufast Framework by kangpcode");
+                opts.log("Rufast Framework by kangpcode");
             }
+            0
+        }
+        Some(cmd) => handle(cmd, opts),
+    };
+    if code != 0 {
+        std::process::exit(code);
+    }
+}
+
+fn handle(cmd: Commands, opts: Opts) -> i32 {
+    let _ = opts.no_ansi;
+    match cmd {
+        Commands::About => {
+            if opts.json {
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "name": "rufast",
+                        "version": env!("CARGO_PKG_VERSION"),
+                        "author": "kangpcode",
+                        "repository": env!("CARGO_PKG_REPOSITORY"),
+                    })
+                );
+            } else {
+                opts.log(&format!(
+                    "Rufast Framework v{} by kangpcode",
+                    env!("CARGO_PKG_VERSION")
+                ));
+            }
+            0
         }
         Commands::New { name, db } => {
             let db = db.unwrap_or_else(|| "sqlite".into());
+            opts.debug(&format!("Scaffolding project '{name}' with db '{db}'"));
             match scaffold_project(&name, &db) {
-                Ok(()) => println!("Created project '{name}' (db: {db})"),
-                Err(e) => eprintln!("{e}"),
-            }
-        }
-        Commands::LibsInstall => {
-            println!("Installing libs (rust/js/dart)...");
-            for dir in ["libs/crates", "libs/js", "libs/dart"] {
-                if let Err(e) = fs::create_dir_all(dir) {
-                    eprintln!("cannot create {dir}: {e}");
+                Ok(()) => {
+                    if opts.json {
+                        println!("{}", serde_json::json!({ "created": name, "database": db }));
+                    } else {
+                        opts.log(&format!("Created project '{name}' (db: {db})"));
+                    }
+                    0
+                }
+                Err(e) => {
+                    eprintln!("{e}");
+                    1
                 }
             }
-            if which("cargo") {
-                println!("-> cargo vendor libs/crates");
-                run_status("cargo", &["vendor", "libs/crates"]);
-            } else {
-                println!("cargo missing; skipped rust vendoring");
-            }
-            if which("pnpm") {
-                println!("-> pnpm install --store-dir libs/js");
-                run_status("pnpm", &["install", "--store-dir", "libs/js"]);
-            } else {
-                println!("pnpm missing; skipped js install");
-            }
-            println!("Dart: run `flutter pub get` with PUB_CACHE=libs/dart");
         }
+        Commands::LibsInstall => handle_libs_install(opts),
         Commands::LibsAdd { pkg } => {
-            if which("cargo") {
-                println!("-> cargo add {pkg}");
-                run_status("cargo", &["add", &pkg]);
+            if tool_version("cargo").is_some() {
+                opts.log(&format!("-> cargo add {pkg}"));
+                if run_status("cargo", &["add", &pkg]) {
+                    0
+                } else {
+                    1
+                }
             } else {
                 eprintln!("cargo missing; cannot add {pkg}");
+                1
             }
         }
         Commands::LibsClean { force } => {
             if !force && !is_ci() && !confirm("Remove libs/crates, libs/js and libs/dart?") {
-                println!("Aborted.");
-                return;
+                opts.log("Aborted.");
+                return 0;
             }
+            let mut failed = false;
             for dir in ["libs/crates", "libs/js", "libs/dart"] {
                 match fs::remove_dir_all(dir) {
-                    Ok(()) => println!("Removed {dir}"),
+                    Ok(()) => opts.log(&format!("Removed {dir}")),
                     Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                    Err(e) => eprintln!("cannot remove {dir}: {e}"),
+                    Err(e) => {
+                        eprintln!("cannot remove {dir}: {e}");
+                        failed = true;
+                    }
                 }
             }
+            i32::from(failed)
         }
-        Commands::Doctor => {
-            for tool in ["cargo", "node", "pnpm", "flutter"] {
-                let ok = which(tool);
-                println!("{:<8} {}", tool, if ok { "ok" } else { "missing" });
-            }
-        }
+        Commands::Doctor => handle_doctor(opts),
         Commands::MakeModel {
             name,
             migration,
             force,
         } => {
-            let path = format!("core/src/models/{}.rs", to_snake(&name));
-            write_stub(
+            let snake = to_snake(&name);
+            let path = format!("core/src/models/{snake}.rs");
+            let mut code = write_stub(
                 &path,
-                &format!("// Model: {}\npub struct {} {{}}\n", name, name),
+                &format!("// Model: {name}\n#[derive(Debug, Clone)]\npub struct {name} {{}}\n"),
                 force,
+                opts,
             );
             if migration {
-                println!("  (migration requested)");
+                let ts = chrono_like_timestamp();
+                let mig_path = format!("database/migrations/{ts}_create_{snake}s_table.sql");
+                let mig_sql = format!(
+                    "-- Migration: create {snake}s table\nCREATE TABLE IF NOT EXISTS {snake}s (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n"
+                );
+                code |= write_stub(&mig_path, &mig_sql, force, opts);
             }
+            code
         }
         Commands::MakeController {
             name,
@@ -246,211 +303,448 @@ fn handle(cmd: Commands, json: bool) {
             };
             write_stub(
                 &path,
-                &format!(
-                    "// Controller: {}{}\npub struct {}Controller {{}}\n",
-                    name, extra, name
-                ),
+                &format!("// Controller: {name}{extra}pub struct {name}Controller {{}}\n"),
                 force,
-            );
+                opts,
+            )
         }
         Commands::MakeView { name, force } => {
-            let path = format!("resources/views/{}.fast", name);
+            let path = format!("resources/views/{name}.fast");
             write_stub(
                 &path,
-                &format!(
-                    "{{-- {} view --}}\n<Page>\n  <Heading>{}</Heading>\n</Page>\n",
-                    name, name
-                ),
+                &format!("{{-- {name} view --}}\n<Page>\n  <Heading>{name}</Heading>\n</Page>\n"),
                 force,
-            );
+                opts,
+            )
         }
         Commands::MakeComponent { name, force } => {
             let path = format!("resources/views/components/{}.fast", to_snake(&name));
-            write_stub(&path, &format!("<{} />\n", name), force);
+            write_stub(&path, &format!("<{name} />\n"), force, opts)
         }
         Commands::MakeMigration { name, force } => {
             let ts = chrono_like_timestamp();
             let path = format!("database/migrations/{}_{}.sql", ts, to_snake(&name));
-            write_stub(&path, &format!("-- Migration: {}\n", name), force);
+            write_stub(&path, &format!("-- Migration: {name}\n"), force, opts)
         }
         Commands::MakeMiddleware { name, force } => {
             let path = format!("core/src/middleware/{}.rs", to_snake(&name));
             write_stub(
                 &path,
-                &format!("// Middleware: {}\npub struct {} {{}}\n", name, name),
+                &format!("// Middleware: {name}\npub struct {name} {{}}\n"),
                 force,
-            );
+                opts,
+            )
         }
         Commands::MakeSeeder { name, force } => {
-            let path = format!("database/seeders/{}.rs", to_snake(&name));
-            write_stub(&path, &format!("// Seeder: {}\n", name), force);
+            let path = format!("database/seeders/{}.sql", to_snake(&name));
+            write_stub(&path, &format!("-- Seeder: {name}\n"), force, opts)
         }
         Commands::MakeRequest { name, force } => {
             let path = format!("core/src/requests/{}.rs", to_snake(&name));
-            write_stub(&path, &format!("// Request: {}\n", name), force);
+            write_stub(
+                &path,
+                &format!(
+                    "// Request: {name}\n#[derive(Debug, serde::Deserialize, validator::Validate)]\npub struct {name}Request {{}}\n"
+                ),
+                force,
+                opts,
+            )
         }
-        Commands::Migrate => {
-            let rt = match tokio::runtime::Runtime::new() {
-                Ok(rt) => rt,
-                Err(e) => {
-                    eprintln!("cannot start async runtime: {e}");
-                    return;
-                }
-            };
-            if rt.block_on(run_migrations()) != 0 {
-                std::process::exit(1);
-            }
-        }
+        Commands::Migrate => with_runtime(|rt| rt.block_on(run_migrations(opts))),
         Commands::MigrateFresh { seed, force } => {
             if !force
                 && !is_ci()
                 && !confirm("This will drop all data and re-run migrations. Continue?")
             {
-                println!("Aborted.");
-                return;
+                opts.log("Aborted.");
+                return 0;
             }
-            let rt = match tokio::runtime::Runtime::new() {
-                Ok(rt) => rt,
-                Err(e) => {
-                    eprintln!("cannot start async runtime: {e}");
-                    return;
+            with_runtime(|rt| {
+                if let Some(file) = sqlite_file(&database_url()) {
+                    let _ = fs::remove_file(&file);
+                    opts.log(&format!("Removed {file}"));
                 }
-            };
-            if let Some(file) = sqlite_file(&database_url()) {
-                let _ = fs::remove_file(&file);
-                println!("Removed {file}");
-            }
-            let mut code = rt.block_on(run_migrations());
-            if seed && code == 0 {
-                code = rt.block_on(run_seeders());
-            }
-            if code != 0 {
-                std::process::exit(1);
-            }
+                let mut code = rt.block_on(run_migrations(opts));
+                if seed && code == 0 {
+                    code = rt.block_on(run_seeders(opts));
+                }
+                code
+            })
         }
         Commands::RouteList => {
             init_core();
             let list = rufast_core::list();
-            if json {
+            if opts.json {
                 println!(
                     "{}",
                     serde_json::to_string(&list).unwrap_or_else(|_| "[]".to_string())
                 );
             } else {
                 for a in list {
-                    println!("{:<20} http={:?} ipc={:?}", a.name, a.http, a.ipc);
+                    opts.log(&format!("{:<20} http={:?} ipc={:?}", a.name, a.http, a.ipc));
                 }
             }
+            0
         }
         Commands::KeyGenerate => {
             let key = uuid::Uuid::new_v4().to_string().replace('-', "")
                 + &uuid::Uuid::new_v4().to_string().replace('-', "");
             let path = ".env";
-            let content = format!("APP_KEY={}\n", key);
-            if Path::new(path).exists() {
+            let content = format!("APP_KEY={key}\n");
+            let write_res = if Path::new(path).exists() {
                 let existing = fs::read_to_string(path).unwrap_or_default();
                 if existing.contains("APP_KEY=") {
-                    println!("APP_KEY already present in .env");
-                    return;
+                    opts.log("APP_KEY already present in .env");
+                    return 0;
                 }
-                fs::write(path, existing + &content).ok();
+                fs::write(path, existing + &content)
             } else {
-                fs::write(path, content).ok();
-            }
-            println!("Generated APP_KEY");
-        }
-        Commands::DbSeed => {
-            let rt = match tokio::runtime::Runtime::new() {
-                Ok(rt) => rt,
-                Err(e) => {
-                    eprintln!("cannot start async runtime: {e}");
-                    return;
-                }
+                fs::write(path, content)
             };
-            if rt.block_on(run_seeders()) != 0 {
-                std::process::exit(1);
+            match write_res {
+                Ok(()) => {
+                    if opts.json {
+                        println!("{}", serde_json::json!({ "generated": true }));
+                    } else {
+                        opts.log("Generated APP_KEY");
+                    }
+                    0
+                }
+                Err(e) => {
+                    eprintln!("failed to write .env: {e}");
+                    1
+                }
             }
         }
-        Commands::Compile { target } => {
-            let spec = target.unwrap_or_else(|| "all".into());
-            let targets: Vec<rufast_compiler::Target> = if spec == "all" {
-                vec![
-                    rufast_compiler::Target::Web,
-                    rufast_compiler::Target::Desktop,
-                    rufast_compiler::Target::Mobile,
-                ]
+        Commands::DbSeed => with_runtime(|rt| rt.block_on(run_seeders(opts))),
+        Commands::Compile { target } => handle_compile(target, opts),
+        Commands::DevWeb | Commands::Serve => with_runtime(|rt| rt.block_on(run_web_server(opts))),
+        Commands::DevDesktop => {
+            opts.log("Starting dev:desktop (checking tauri CLI)...");
+            if tool_version("cargo").is_some() {
+                if run_status("cargo", &["check", "-p", "rufast-desktop"]) {
+                    0
+                } else {
+                    1
+                }
             } else {
-                match spec.parse() {
-                    Ok(t) => vec![t],
-                    Err(e) => {
-                        eprintln!("{e}");
-                        return;
-                    }
-                }
-            };
-
-            let src_path = "resources/views/demo.fast";
-            let source = match fs::read_to_string(src_path) {
-                Ok(s) => s,
-                Err(e) => {
-                    eprintln!("cannot read {src_path}: {e}");
-                    return;
-                }
-            };
-
-            let out_dir = Path::new("storage/compiled");
-            if let Err(e) = fs::create_dir_all(out_dir) {
-                eprintln!("cannot create {}: {e}", out_dir.display());
-                return;
-            }
-
-            for t in targets {
-                match rufast_compiler::compile(&source, t) {
-                    Ok(output) => {
-                        let ext = match t {
-                            rufast_compiler::Target::Web => "html",
-                            rufast_compiler::Target::Desktop => "html",
-                            rufast_compiler::Target::Mobile => "dart",
-                        };
-                        let path = out_dir.join(format!("demo.{ext}"));
-                        if let Err(e) = fs::write(&path, &output) {
-                            eprintln!("cannot write {}: {e}", path.display());
-                        } else {
-                            println!("compiled {} -> {}", t.as_str(), path.display());
-                        }
-                    }
-                    Err(e) => eprintln!("compile error ({:?}): {e:?}", t),
-                }
+                eprintln!("cargo missing; cannot start dev:desktop");
+                1
             }
         }
-        Commands::DevWeb => println!("Starting dev:web..."),
-        Commands::DevDesktop => println!("Starting dev:desktop..."),
-        Commands::DevMobile => println!("Starting dev:mobile..."),
+        Commands::DevMobile => {
+            opts.log("Starting dev:mobile...");
+            if tool_version("flutter").is_some() {
+                if run_status("flutter", &["pub", "get"]) {
+                    0
+                } else {
+                    1
+                }
+            } else {
+                eprintln!("flutter SDK missing; install Flutter first");
+                1
+            }
+        }
         Commands::BuildWeb { embed } => {
-            println!("Building web (embed: {})...", embed);
-            let status = std::process::Command::new("cargo")
-                .args(["build", "--release", "-p", "rufast-server"])
-                .status();
-            println!("status: {:?}", status);
+            opts.log(&format!("Building web (embed: {embed})..."));
+            if run_status("cargo", &["build", "--release", "-p", "rufast-server"]) {
+                0
+            } else {
+                1
+            }
         }
         Commands::BuildDesktop => {
-            println!("Building desktop...");
-            let status = std::process::Command::new("cargo")
-                .args(["build", "--release", "-p", "rufast-desktop"])
-                .status();
-            println!("status: {:?}", status);
+            opts.log("Building desktop...");
+            if run_status("cargo", &["build", "--release", "-p", "rufast-desktop"]) {
+                0
+            } else {
+                1
+            }
         }
         Commands::BuildMobile { apk, aab, ipa } => {
-            println!("Building mobile (apk={} aab={} ipa={})...", apk, aab, ipa);
+            opts.log(&format!(
+                "Building mobile (apk={apk} aab={aab} ipa={ipa})..."
+            ));
+            if tool_version("flutter").is_none() {
+                eprintln!("flutter SDK missing; cannot build mobile target");
+                return 1;
+            }
+            let arg = if aab {
+                "appbundle"
+            } else if ipa {
+                "ipa"
+            } else {
+                "apk"
+            };
+            if run_status("flutter", &["build", arg]) {
+                0
+            } else {
+                1
+            }
         }
         Commands::Build { all } => {
-            println!("Building all: {}...", all);
-            let status = std::process::Command::new("cargo")
-                .args(["build", "--workspace", "--release"])
-                .status();
-            println!("status: {:?}", status);
+            opts.log(&format!("Building workspace (all={all})..."));
+            if run_status("cargo", &["build", "--workspace", "--release"]) {
+                0
+            } else {
+                1
+            }
         }
     }
+}
+
+fn with_runtime<F: FnOnce(&tokio::runtime::Runtime) -> i32>(f: F) -> i32 {
+    match tokio::runtime::Runtime::new() {
+        Ok(rt) => f(&rt),
+        Err(e) => {
+            eprintln!("cannot start async runtime: {e}");
+            1
+        }
+    }
+}
+
+async fn run_web_server(opts: Opts) -> i32 {
+    let cfg = AppConfig::from_env();
+    ensure_sqlite_parent(&cfg.database_url);
+    let db = match rufast_core::Db::connect(&cfg.database_url).await {
+        Ok(db) => db,
+        Err(e) => {
+            eprintln!("database connect failed: {e}");
+            return 1;
+        }
+    };
+    let addr = cfg.bind_addr();
+    let ctx = Ctx::new(db, Arc::new(cfg), "boot".to_string());
+    opts.log(&format!("Rufast server listening on http://{addr}"));
+    if let Err(e) = rufast_server::serve(&addr, ctx).await {
+        eprintln!("server error: {e}");
+        return 1;
+    }
+    0
+}
+
+fn handle_libs_install(opts: Opts) -> i32 {
+    opts.log("Installing libs (rust/js/dart)...");
+    for dir in ["libs/crates", "libs/js", "libs/dart"] {
+        if let Err(e) = fs::create_dir_all(dir) {
+            eprintln!("cannot create {dir}: {e}");
+            return 1;
+        }
+    }
+    let cargo_ok = if tool_version("cargo").is_some() {
+        opts.log("-> cargo vendor libs/crates");
+        run_status("cargo", &["vendor", "libs/crates"])
+    } else {
+        opts.log("cargo missing; skipped rust vendoring");
+        false
+    };
+    let pnpm_ok = if tool_version("pnpm").is_some() {
+        opts.log("-> pnpm install --store-dir libs/js");
+        run_status("pnpm", &["install", "--store-dir", "libs/js"])
+    } else {
+        opts.log("pnpm missing; skipped js install");
+        false
+    };
+    let flutter_ok = tool_version("flutter").is_some();
+    opts.log("Dart: run `flutter pub get` with PUB_CACHE=libs/dart");
+
+    let lock = serde_json::json!({
+        "rufast_version": env!("CARGO_PKG_VERSION"),
+        "rust_vendored": cargo_ok,
+        "js_store_installed": pnpm_ok,
+        "flutter_available": flutter_ok,
+    });
+    if let Err(e) = fs::write(
+        "libs/rufast.lock",
+        serde_json::to_string_pretty(&lock).unwrap_or_default() + "\n",
+    ) {
+        eprintln!("cannot write libs/rufast.lock: {e}");
+        return 1;
+    }
+    opts.log("Wrote libs/rufast.lock");
+    0
+}
+
+fn handle_doctor(opts: Opts) -> i32 {
+    let checks = [
+        ("rustc", "Install Rust via https://rustup.rs"),
+        ("cargo", "Install Rust toolchain via https://rustup.rs"),
+        ("node", "Install Node.js LTS from https://nodejs.org"),
+        (
+            "pnpm",
+            "Install pnpm: corepack enable && corepack prepare pnpm@latest --activate",
+        ),
+        (
+            "flutter",
+            "Install Flutter SDK from https://docs.flutter.dev/get-started/install",
+        ),
+    ];
+    let mut results = Vec::new();
+    for (tool, fix) in checks {
+        let ver = tool_version(tool);
+        let ok = ver.is_some();
+        results.push(serde_json::json!({
+            "tool": tool,
+            "ok": ok,
+            "version": ver,
+            "fix": if ok { ValueRef::None } else { ValueRef::Str(fix) }.as_option(),
+        }));
+    }
+
+    if opts.json {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&results).unwrap_or_else(|_| "[]".to_string())
+        );
+    } else {
+        for item in &results {
+            let tool = item["tool"].as_str().unwrap_or("");
+            if item["ok"].as_bool().unwrap_or(false) {
+                let ver = item["version"].as_str().unwrap_or("ok");
+                opts.log(&format!("{tool:<8} ok ({ver})"));
+            } else {
+                let fix = item["fix"].as_str().unwrap_or("");
+                opts.log(&format!("{tool:<8} missing -> {fix}"));
+            }
+        }
+    }
+    0
+}
+
+enum ValueRef<'a> {
+    None,
+    Str(&'a str),
+}
+
+impl<'a> ValueRef<'a> {
+    fn as_option(self) -> Option<&'a str> {
+        match self {
+            Self::None => None,
+            Self::Str(s) => Some(s),
+        }
+    }
+}
+
+fn handle_compile(target: Option<String>, opts: Opts) -> i32 {
+    let spec = target.unwrap_or_else(|| "all".into());
+    let targets: Vec<rufast_compiler::Target> = if spec == "all" {
+        vec![
+            rufast_compiler::Target::Web,
+            rufast_compiler::Target::Desktop,
+            rufast_compiler::Target::Mobile,
+        ]
+    } else {
+        match spec.parse() {
+            Ok(t) => vec![t],
+            Err(e) => {
+                eprintln!("{e}");
+                return 1;
+            }
+        }
+    };
+
+    let views_root = Path::new("resources/views");
+    let fast_files = collect_fast_files(views_root);
+    if fast_files.is_empty() {
+        eprintln!("no .fast templates found in {}", views_root.display());
+        return 1;
+    }
+
+    let out_dir = Path::new("storage/compiled");
+    if let Err(e) = fs::create_dir_all(out_dir) {
+        eprintln!("cannot create {}: {e}", out_dir.display());
+        return 1;
+    }
+
+    let mut compiled_paths = Vec::new();
+    let mut had_error = false;
+
+    for src_path in &fast_files {
+        let source = match fs::read_to_string(src_path) {
+            Ok(s) => s,
+            Err(e) => {
+                eprintln!("cannot read {}: {e}", src_path.display());
+                had_error = true;
+                continue;
+            }
+        };
+        let rel = src_path.strip_prefix(views_root).unwrap_or(src_path);
+        for &t in &targets {
+            match rufast_compiler::compile(&source, t) {
+                Ok(output) => {
+                    let ext = match t {
+                        rufast_compiler::Target::Web | rufast_compiler::Target::Desktop => "html",
+                        rufast_compiler::Target::Mobile => "dart",
+                    };
+                    let mut out_path = out_dir.join(t.as_str()).join(rel);
+                    out_path.set_extension(ext);
+                    if let Some(parent) = out_path.parent()
+                        && let Err(e) = fs::create_dir_all(parent)
+                    {
+                        eprintln!("cannot create {}: {e}", parent.display());
+                        had_error = true;
+                        continue;
+                    }
+                    if let Err(e) = fs::write(&out_path, &output) {
+                        eprintln!("cannot write {}: {e}", out_path.display());
+                        had_error = true;
+                    } else {
+                        let p = out_path.display().to_string();
+                        opts.log(&format!("compiled {} -> {p}", t.as_str()));
+                        compiled_paths.push(p);
+                    }
+                }
+                Err(e) => {
+                    eprintln!(
+                        "compile error ({}, {}): {e:?}",
+                        src_path.display(),
+                        t.as_str()
+                    );
+                    had_error = true;
+                }
+            }
+        }
+    }
+
+    // Also emit RufastUI design-token assets (CSS + Dart ThemeExtension).
+    let tokens = Tokens::from_file("resources/design-tokens.json")
+        .unwrap_or_else(|_| Tokens::default_builtin());
+    let css_path = out_dir.join("rufast-ui.css");
+    let dart_path = out_dir.join("rufast_theme.dart");
+    if fs::write(&css_path, tokens.to_css_stylesheet()).is_ok() {
+        compiled_paths.push(css_path.display().to_string());
+    }
+    if fs::write(&dart_path, tokens.to_dart_theme_extension()).is_ok() {
+        compiled_paths.push(dart_path.display().to_string());
+    }
+
+    if opts.json {
+        println!(
+            "{}",
+            serde_json::json!({
+                "ok": !had_error,
+                "outputs": compiled_paths,
+            })
+        );
+    }
+    i32::from(had_error)
+}
+
+fn collect_fast_files(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let Ok(entries) = fs::read_dir(dir) else {
+        return out;
+    };
+    let mut paths: Vec<PathBuf> = entries.filter_map(|e| e.ok()).map(|e| e.path()).collect();
+    paths.sort();
+    for p in paths {
+        if p.is_dir() {
+            out.extend(collect_fast_files(&p));
+        } else if p.extension().is_some_and(|x| x == "fast") {
+            out.push(p);
+        }
+    }
+    out
 }
 
 fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
@@ -459,6 +753,20 @@ fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
         return Err(format!("directory '{name}' already exists"));
     }
     fs::create_dir_all(root).map_err(|e| format!("cannot create {name}: {e}"))?;
+
+    let tokens_json = r##"{
+  "tints": {
+    "aurora": {
+      "light": { "bg": "#faf5ff", "surface": "#f3e8ff", "text": "#3b0764", "border": "#d8b4fe" },
+      "dark": { "bg": "#1e1b4b", "surface": "#312e81", "text": "#e9d5ff", "border": "#4c1d95" }
+    }
+  },
+  "radius": { "clay": 24, "glass": 20 },
+  "blur": { "glass": 22 },
+  "saturate": { "glass": 180 },
+  "motion": { "duration_ms": 200, "easing": "cubic-bezier(.4,0,.2,1)" }
+}
+"##;
 
     let files: Vec<(&str, String)> = vec![
         (
@@ -469,7 +777,7 @@ fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
         ),
         (
             ".env.example",
-            "APP_KEY=change-me-generate-with-rufast-key-generate\nAPP_ENV=development\nDATABASE_URL=sqlite://storage/app.db?mode=rwc\n".to_string(),
+            "APP_KEY=change-me-generate-with-rufast-key-generate\nAPP_ENV=development\nDATABASE_URL=sqlite://storage/app.db?mode=rwc\nHOST=127.0.0.1\nPORT=3000\n".to_string(),
         ),
         (
             ".gitignore",
@@ -478,10 +786,13 @@ fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
         ("README.md", format!("# {name}\n\nGenerated by Rufast.\n")),
         (
             "resources/views/welcome.fast",
-            "{{-- welcome --}}\n<Page>\n  <Heading>Welcome to {name}</Heading>\n</Page>\n"
+            "{{-- welcome --}}\n<Page>\n  <Heading>Welcome to {name}</Heading>\n  <ClayButton action=\"health.ping\">Ping</ClayButton>\n</Page>\n"
                 .replace("{name}", name),
         ),
+        ("resources/design-tokens.json", tokens_json.to_string()),
         ("database/migrations/.gitkeep", String::new()),
+        ("database/seeders/.gitkeep", String::new()),
+        ("storage/logs/.gitkeep", String::new()),
         ("core/src/lib.rs", format!("// Rufast core for {name}\n")),
     ];
 
@@ -497,7 +808,7 @@ fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
 
 /// Run every `*.sql` migration in `database/migrations` (sorted by name).
 /// Returns 0 on success, 1 if any migration failed.
-async fn run_migrations() -> i32 {
+async fn run_migrations(opts: Opts) -> i32 {
     let url = database_url();
     ensure_sqlite_parent(&url);
     let db = match rufast_core::connect_from_env().await {
@@ -520,7 +831,7 @@ async fn run_migrations() -> i32 {
     files.sort();
 
     if files.is_empty() {
-        println!("No migrations found in {}.", dir.display());
+        opts.log(&format!("No migrations found in {}.", dir.display()));
         return 0;
     }
 
@@ -538,7 +849,7 @@ async fn run_migrations() -> i32 {
             continue;
         }
         match db.execute(&sql).await {
-            Ok(()) => println!("Migrated {}", file.display()),
+            Ok(()) => opts.log(&format!("Migrated {}", file.display())),
             Err(e) => {
                 eprintln!("Migration {} failed: {e}", file.display());
                 failed += 1;
@@ -546,11 +857,11 @@ async fn run_migrations() -> i32 {
         }
     }
 
-    if failed > 0 { 1 } else { 0 }
+    i32::from(failed > 0)
 }
 
 /// Run every `*.sql` seeder in `database/seeders` (sorted by name).
-async fn run_seeders() -> i32 {
+async fn run_seeders(opts: Opts) -> i32 {
     let url = database_url();
     ensure_sqlite_parent(&url);
     let db = match rufast_core::connect_from_env().await {
@@ -573,7 +884,7 @@ async fn run_seeders() -> i32 {
     files.sort();
 
     if files.is_empty() {
-        println!("No seeders found in {}.", dir.display());
+        opts.log(&format!("No seeders found in {}.", dir.display()));
         return 0;
     }
 
@@ -591,7 +902,7 @@ async fn run_seeders() -> i32 {
             continue;
         }
         match db.execute(&sql).await {
-            Ok(()) => println!("Seeded {}", file.display()),
+            Ok(()) => opts.log(&format!("Seeded {}", file.display())),
             Err(e) => {
                 eprintln!("Seeder {} failed: {e}", file.display());
                 failed += 1;
@@ -599,7 +910,7 @@ async fn run_seeders() -> i32 {
         }
     }
 
-    if failed > 0 { 1 } else { 0 }
+    i32::from(failed > 0)
 }
 
 /// Read `DATABASE_URL` (or the sqlite default).
@@ -642,17 +953,23 @@ fn confirm(prompt: &str) -> bool {
     matches!(s.trim().to_lowercase().as_str(), "y" | "yes")
 }
 
-fn write_stub(path: &str, content: &str, force: bool) {
+fn write_stub(path: &str, content: &str, force: bool, opts: Opts) -> i32 {
     if let Some(parent) = Path::new(path).parent() {
         let _ = fs::create_dir_all(parent);
     }
     if Path::new(path).exists() && !force {
-        println!("File exists, skipping (use --force): {}", path);
-        return;
+        opts.log(&format!("File exists, skipping (use --force): {path}"));
+        return 0;
     }
     match fs::write(path, content) {
-        Ok(_) => println!("Created {}", path),
-        Err(e) => eprintln!("Failed to create {}: {}", path, e),
+        Ok(_) => {
+            opts.log(&format!("Created {path}"));
+            0
+        }
+        Err(e) => {
+            eprintln!("Failed to create {path}: {e}");
+            1
+        }
     }
 }
 
@@ -667,12 +984,21 @@ fn to_snake(s: &str) -> String {
     out
 }
 
-fn which(tool: &str) -> bool {
-    std::process::Command::new(tool)
+fn tool_version(tool: &str) -> Option<String> {
+    let out = std::process::Command::new(tool)
         .arg("--version")
         .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let text = String::from_utf8_lossy(&out.stdout);
+    let line = text.lines().next().unwrap_or("").trim();
+    if line.is_empty() {
+        Some("ok".to_string())
+    } else {
+        Some(line.to_string())
+    }
 }
 
 /// Run a command, returning whether it exited successfully.
@@ -708,6 +1034,7 @@ mod tests {
 
         assert!(dir.join("rufast.toml").exists());
         assert!(dir.join("resources/views/welcome.fast").exists());
+        assert!(dir.join("resources/design-tokens.json").exists());
         assert!(dir.join("database/migrations/.gitkeep").exists());
 
         let welcome = fs::read_to_string(dir.join("resources/views/welcome.fast")).unwrap();

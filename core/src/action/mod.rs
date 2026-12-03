@@ -124,9 +124,10 @@ pub async fn dispatch(ctx: Ctx, name: &str, input: Value) -> Result<Value, Rufas
                     .min_by_key(|(_, dist)| *dist)
                     .map(|(n, _)| n);
                 match suggestion {
-                    Some(s) => {
-                        RufastError::NotFound(format!("action '{}' not found; did you mean '{}'?", name, s))
-                    }
+                    Some(s) => RufastError::NotFound(format!(
+                        "action '{}' not found; did you mean '{}'?",
+                        name, s
+                    )),
                     None => RufastError::NotFound(format!("action '{}' not found", name)),
                 }
             })?
@@ -142,9 +143,7 @@ fn levenshtein(a: &str, b: &str) -> usize {
         curr[0] = i + 1;
         for (j, cb) in b_chars.iter().enumerate() {
             let cost = usize::from(ca != *cb);
-            curr[j + 1] = (prev[j + 1] + 1)
-                .min(curr[j] + 1)
-                .min(prev[j] + cost);
+            curr[j + 1] = (prev[j + 1] + 1).min(curr[j] + 1).min(prev[j] + cost);
         }
         std::mem::swap(&mut prev, &mut curr);
     }
