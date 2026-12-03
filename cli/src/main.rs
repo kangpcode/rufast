@@ -261,10 +261,56 @@ fn handle(cmd: Commands) {
         }
         Commands::DbSeed => println!("Seeding database..."),
         Commands::Compile { target } => {
-            println!(
-                "Compiling target: {}",
-                target.unwrap_or_else(|| "all".into())
-            );
+            let spec = target.unwrap_or_else(|| "all".into());
+            let targets: Vec<rufast_compiler::Target> = if spec == "all" {
+                vec![
+                    rufast_compiler::Target::Web,
+                    rufast_compiler::Target::Desktop,
+                    rufast_compiler::Target::Mobile,
+                ]
+            } else {
+                match spec.parse() {
+                    Ok(t) => vec![t],
+                    Err(e) => {
+                        eprintln!("{e}");
+                        return;
+                    }
+                }
+            };
+
+            let src_path = "resources/views/demo.fast";
+            let source = match fs::read_to_string(src_path) {
+                Ok(s) => s,
+                Err(e) => {
+                    eprintln!("cannot read {src_path}: {e}");
+                    return;
+                }
+            };
+
+            let out_dir = Path::new("storage/compiled");
+            if let Err(e) = fs::create_dir_all(out_dir) {
+                eprintln!("cannot create {}: {e}", out_dir.display());
+                return;
+            }
+
+            for t in targets {
+                match rufast_compiler::compile(&source, t) {
+                    Ok(output) => {
+                        let ext = match t {
+                            rufast_compiler::Target::Web => "html",
+                            rufast_compiler::Target::Desktop => "html",
+                            rufast_compiler::Target::Mobile => "dart",
+                        };
+                        let path = out_dir.join(format!("demo.{ext}"));
+                        if let Err(e) = fs::write(&path, &output) {
+                            eprintln!("cannot write {}: {e}", path.display());
+                        } else {
+                            println!("compiled {} -> {}", t.as_str(), path.display());
+                        }
+                    }
+                    Err(e) => eprintln!("compile error ({:?}): {e:?}", t),
+                }
+            }
         }
         Commands::DevWeb => println!("Starting dev:web..."),
         Commands::DevDesktop => println!("Starting dev:desktop..."),
