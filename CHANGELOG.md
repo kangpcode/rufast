@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.19 (2026-12-03)
+- Added fastcache and fastqueue modules.
+
 ## 0.4.18 (2026-12-03)
 - Added realtime modules: fastsocket (WebSocket) and faststream (SSE).
 
