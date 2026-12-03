@@ -1,5 +1,5 @@
-use rufast::{AppConfig, Ctx, Db};
 use rufast::IpcBridge;
+use rufast::{AppConfig, Ctx, Db};
 use std::sync::Arc;
 
 #[tokio::test]

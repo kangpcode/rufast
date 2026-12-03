@@ -8,7 +8,6 @@
 use crate::{ActionMeta, Ctx, IpcError, RufastError};
 use serde_json::Value;
 
-
 #[derive(Clone)]
 pub struct IpcBridge {
     ctx: Ctx,

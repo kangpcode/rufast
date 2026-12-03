@@ -1,8 +1,8 @@
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
-use rufast::{AppConfig, Ctx, Db};
 use rufast::build_app;
+use rufast::{AppConfig, Ctx, Db};
 use std::sync::Arc;
 use tower::ServiceExt;
 
