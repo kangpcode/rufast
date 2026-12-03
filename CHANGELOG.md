@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.12 (2026-12-03)
+- Redesigned consistent brand identity (icon, square, landscape SVG).
+
 ## 0.4.11 (2026-12-03)
 - Replaced raster brand assets with consistent SVG icon/square/landscape logos.
 
