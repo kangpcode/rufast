@@ -7,7 +7,7 @@
 
 Full-stack, cross-platform framework (Rust core, Web/Desktop/Mobile).
 
-Version: **0.4.21**
+Version: **0.4.22**
 
 This crate ships the `rufast` CLI and the unified framework facade used by
 generated projects.

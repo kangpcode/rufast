@@ -1203,7 +1203,7 @@ mod tests {
 
         let welcome = fs::read_to_string(dir.join("resources/views/welcome.fast")).unwrap();
         assert!(welcome.contains("Welcome to"));
-        assert!(welcome.contains("<Page>"));
+        assert!(welcome.contains("<Page"));
 
         let _ = fs::remove_dir_all(&dir);
     }

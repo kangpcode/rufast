@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.22 (2026-12-03)
+- Improved scaffold web template and README.
+
 ## 0.4.21 (2026-12-03)
 - Added built-in modules: fasthash, fastjson, fasttext.
 
