@@ -1,0 +1,34 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+const title = "Rufast Framework — Full-Stack Rust (Web, Desktop, Mobile)";
+const description = "Rufast adalah framework full-stack berbasis Rust: satu sumber UI .fast, compiler multi-target (Web/Desktop/Mobile), CLI, dan keamanan bawaan. Cepat, aman, dan siap produksi.";
+---
+<BaseLayout title={title} description={description}>
+  <main>
+    <section class="hero">
+      <h1>Rufast Framework</h1>
+      <p>Full-stack, cross-platform, Rust-native. Satu sumber UI <code>.fast</code> untuk Web, Desktop, dan Mobile.</p>
+      <a href="https://crates.io/crates/rufast" class="cta">Install via cargo</a>
+    </section>
+    <section>
+      <h2>Mengapa Rufast?</h2>
+      <ul>
+        <li><strong>Single source of truth</strong>: UI di <code>.fast</code>, logika di Rust.</li>
+        <li><strong>Multi-target</strong>: Web (Astro + Axum), Desktop (Tauri), Mobile (Flutter).</li>
+        <li><strong>Keamanan bawaan</strong>: CSRF, CORS, rate limiting, Argon2id, security headers.</li>
+        <li><strong>DX modern</strong>: CLI generator, migrasi, compile, build.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Quick Start</h2>
+      <pre><code>cargo install rufast
+rufast new myapp --db sqlite
+cd myapp
+rufast serve --host 127.0.0.1 --port 3000</code></pre>
+    </section>
+    <section>
+      <h2>Bandung, Indonesia</h2>
+      <p>Dibangun dengan semangat open source dari Bandung.</p>
+    </section>
+  </main>
+</BaseLayout>

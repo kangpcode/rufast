@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://kangpcode.github.io/rufast/sitemap-index.xml

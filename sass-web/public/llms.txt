@@ -1,0 +1,21 @@
+# Rufast Framework
+
+Rufast is a full-stack, cross-platform framework with a Rust core.
+It compiles a single `.fast` template language to Web (Astro + Axum),
+Desktop (Tauri), and Mobile (Flutter).
+
+## Key facts
+- Language: Rust
+- Install: cargo install rufast
+- Scaffold: rufast new <name> --db sqlite --target web,desktop,mobile
+- Crates.io: https://crates.io/crates/rufast
+- GitHub: https://github.com/kangpcode/rufast
+- License: MIT OR Apache-2.0
+
+## Documentation
+- README: https://github.com/kangpcode/rufast/blob/main/README.md
+- Comparison: https://github.com/kangpcode/rufast/blob/main/docs/COMPARISON.md
+- Benchmarks: https://github.com/kangpcode/rufast/blob/main/docs/BENCHMARKS.md
+
+## Contact
+Bandung, Indonesia
