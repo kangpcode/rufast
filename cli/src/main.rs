@@ -1,5 +1,5 @@
 use clap::{Parser, Subcommand};
-use rufast_core::{AppConfig, Ctx, Tokens, init as init_core};
+use rufast::{AppConfig, Ctx, Tokens, init as init_core};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -373,7 +373,7 @@ fn handle(cmd: Commands, opts: Opts) -> i32 {
         }
         Commands::RouteList => {
             init_core();
-            let list = rufast_core::list();
+            let list = rufast::list();
             if opts.json {
                 println!(
                     "{}",
@@ -506,7 +506,7 @@ fn with_runtime<F: FnOnce(&tokio::runtime::Runtime) -> i32>(f: F) -> i32 {
 async fn run_web_server(opts: Opts) -> i32 {
     let cfg = AppConfig::from_env();
     ensure_sqlite_parent(&cfg.database_url);
-    let db = match rufast_core::Db::connect(&cfg.database_url).await {
+    let db = match rufast::Db::connect(&cfg.database_url).await {
         Ok(db) => db,
         Err(e) => {
             eprintln!("database connect failed: {e}");
@@ -516,7 +516,7 @@ async fn run_web_server(opts: Opts) -> i32 {
     let addr = cfg.bind_addr();
     let ctx = Ctx::new(db, Arc::new(cfg), "boot".to_string());
     opts.log(&format!("Rufast server listening on http://{addr}"));
-    if let Err(e) = rufast_server::serve(&addr, ctx).await {
+    if let Err(e) = rufast::serve(&addr, ctx).await {
         eprintln!("server error: {e}");
         return 1;
     }
@@ -613,11 +613,11 @@ fn handle_doctor(opts: Opts) -> i32 {
 
 fn handle_compile(target: Option<String>, opts: Opts) -> i32 {
     let spec = target.unwrap_or_else(|| "all".into());
-    let targets: Vec<rufast_compiler::Target> = if spec == "all" {
+    let targets: Vec<rufast::Target> = if spec == "all" {
         vec![
-            rufast_compiler::Target::Web,
-            rufast_compiler::Target::Desktop,
-            rufast_compiler::Target::Mobile,
+            rufast::Target::Web,
+            rufast::Target::Desktop,
+            rufast::Target::Mobile,
         ]
     } else {
         match spec.parse() {
@@ -656,11 +656,11 @@ fn handle_compile(target: Option<String>, opts: Opts) -> i32 {
         };
         let rel = src_path.strip_prefix(views_root).unwrap_or(src_path);
         for &t in &targets {
-            match rufast_compiler::compile(&source, t) {
+            match rufast::compile(&source, t) {
                 Ok(output) => {
                     let ext = match t {
-                        rufast_compiler::Target::Web | rufast_compiler::Target::Desktop => "html",
-                        rufast_compiler::Target::Mobile => "dart",
+                        rufast::Target::Web | rufast::Target::Desktop => "html",
+                        rufast::Target::Mobile => "dart",
                     };
                     let mut out_path = out_dir.join(t.as_str()).join(rel);
                     out_path.set_extension(ext);
@@ -797,7 +797,7 @@ fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
 async fn run_migrations(opts: Opts) -> i32 {
     let url = database_url();
     ensure_sqlite_parent(&url);
-    let db = match rufast_core::connect_from_env().await {
+    let db = match rufast::connect_from_env().await {
         Ok(db) => db,
         Err(e) => {
             eprintln!("database connect failed: {e}");
@@ -850,7 +850,7 @@ async fn run_migrations(opts: Opts) -> i32 {
 async fn run_seeders(opts: Opts) -> i32 {
     let url = database_url();
     ensure_sqlite_parent(&url);
-    let db = match rufast_core::connect_from_env().await {
+    let db = match rufast::connect_from_env().await {
         Ok(db) => db,
         Err(e) => {
             eprintln!("database connect failed: {e}");

@@ -1,17 +1,52 @@
 //! Rufast — full-stack, cross-platform framework (Laravel DX, Rust core).
 //!
-//! This crate is the public facade: it re-exports the building blocks and ships
-//! the `rufast` command-line tool.
-//!
-//! - [`rufast_core`]: Unified Controller, error model, DB, validation, tokens.
-//! - [`rufast_compiler`]: `.fast` lexer/parser/AST/IR + Web/Desktop/Mobile backends.
-//! - [`rufast_server`]: Axum server (views + action endpoints).
-//! - [`rufast_desktop`]: Tauri IPC bridge + vibrancy.
+//! Single facade crate containing everything:
+//! - Unified Controller, error model, DB, validation, design tokens.
+//! - `.fast` lexer/parser/AST/IR + Web/Desktop/Mobile backends.
+//! - Axum server (views + action endpoints).
+//! - Tauri IPC bridge + vibrancy.
+//! - The `rufast` command-line tool (see the binary).
 
-pub use rufast_compiler::{Parser, Span, Target, compile, compile_all, compile_web};
-pub use rufast_core::{
-    AppConfig, AuthUser, Ctx, Db, IpcError, RufastError, Tokens, action, connect_from_env,
-    dispatch, init, list,
-};
-pub use rufast_desktop::{IpcBridge, VibrancyMode, apply_vibrancy};
-pub use rufast_server::{AppState, build_app};
+// Core modules.
+pub mod action;
+pub mod ctx;
+pub mod db;
+pub mod error;
+pub mod tokens;
+pub mod validation;
+
+// Compiler modules.
+pub mod ast;
+pub mod backend;
+pub mod compile;
+pub mod ir;
+pub mod parser;
+pub mod span;
+pub mod transform;
+
+// Server + desktop.
+pub mod desktop;
+pub mod server;
+pub mod vibrancy;
+
+// Core re-exports.
+pub use action::{Action, ActionMeta, dispatch, exists, list, register, suggest};
+pub use ctx::{AppConfig, AuthUser, Ctx};
+pub use db::{Db, connect_from_env};
+pub use error::{IpcError, RufastError};
+pub use tokens::Tokens;
+pub use validation::{Validate, ValidationErrors};
+
+// Compiler re-exports.
+pub use compile::{Target, compile, compile_all, compile_web};
+pub use parser::Parser;
+pub use span::Span;
+
+// Server + desktop re-exports.
+pub use desktop::{IpcBridge, VibrancyMode, apply_vibrancy};
+pub use server::{AppState, build_app, serve};
+
+/// Register all built-in actions.
+pub fn init() {
+    action::health::register_health();
+}
