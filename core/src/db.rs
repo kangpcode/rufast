@@ -29,6 +29,17 @@ impl Db {
     pub fn connection(&self) -> &DatabaseConnection {
         &self.conn
     }
+
+    /// Execute a single SQL statement (used by the migrator).
+    pub async fn execute(&self, sql: &str) -> Result<(), RufastError> {
+        use sea_orm::{ConnectionTrait, Statement};
+        let backend = self.conn.get_database_backend();
+        self.conn
+            .execute(Statement::from_string(backend, sql.to_string()))
+            .await
+            .map(|_| ())
+            .map_err(|e| RufastError::Database(e.to_string()))
+    }
 }
 
 /// Read DATABASE_URL from environment (or .env) and connect.

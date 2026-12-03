@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex};
 
 pub mod health;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct ActionMeta {
     pub name: &'static str,
     pub http: Option<&'static str>,
