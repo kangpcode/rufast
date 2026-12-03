@@ -44,6 +44,7 @@ impl Opts {
 
 #[derive(Subcommand, Debug)]
 enum Commands {
+    #[command(name = "new", alias = "create-project", alias = "create")]
     New {
         name: String,
         #[arg(long)]
