@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.18 (2026-12-03)
+- Added realtime modules: fastsocket (WebSocket) and faststream (SSE).
+
 ## 0.4.17 (2026-12-03)
 - Added graceful shutdown signal handling to Axum server.
 
