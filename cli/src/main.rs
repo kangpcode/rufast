@@ -921,7 +921,7 @@ fn scaffold_project(name: &str, db: &str, targets: &[String], ui: &str) -> Resul
         files.push((
             "resources/views/welcome.wfast",
             format!(
-                "// Rufast WFAST view (pure Rust UI)\n// Compile this module with the appropriate target backend.\npub fn render() -> String {{\n    format!(\"<h1>Welcome to {name}</h1>\")\n}}\n",
+                "// Rufast WFAST view (pure Rust UI)\n// Implement target-specific rendering here.\npub fn render_web() -> String {{\n    format!(\"<main><h1>Welcome to {name}</h1></main>\")\n}}\n\npub fn render_desktop() -> String {{\n    format!(\"Welcome to {name}\")\n}}\n\npub fn render_mobile() -> String {{\n    format!(\"Welcome to {name}\")\n}}\n",
                 name = name
             ),
         ));

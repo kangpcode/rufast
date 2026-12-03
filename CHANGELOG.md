@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.25 (2026-12-03)
+- Matured wfast scaffold template with target-specific render functions.
+
 ## 0.4.24 (2026-12-03)
 - Added `--ui fast|wfast` scaffold option for `.fast` or pure Rust UI.
 
