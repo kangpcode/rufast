@@ -1,12 +1,14 @@
 # Rufast Framework
 
+![Rufast logo](brand/logo-landscape.svg)
+
 [![Crates.io](https://img.shields.io/crates/v/rufast.svg)](https://crates.io/crates/rufast)
 [![Docs.rs](https://docs.rs/rufast/badge.svg)](https://docs.rs/rufast)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE-MIT)
 
 Full-stack, cross-platform framework (Rust core, Web/Desktop/Mobile).
 
-Version: **0.4.12**
+Version: **0.4.13**
 
 ## Quick Install (Rust / crates.io)
 

@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.13 (2026-12-03)
+- Refined brand identity with cohesive glassmorphism styling.
+
 ## 0.4.12 (2026-12-03)
 - Redesigned consistent brand identity (icon, square, landscape SVG).
 
