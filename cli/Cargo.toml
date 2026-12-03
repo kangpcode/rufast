@@ -17,3 +17,5 @@ rufast-core = { path = "../core", version = "0.1.2" }
 rufast-compiler = { path = "../compiler", version = "0.1.2" }
 clap = { workspace = true }
 uuid = { workspace = true }
+tokio = { workspace = true }
+serde_json = { workspace = true }

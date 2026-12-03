@@ -138,19 +138,32 @@ fn main() {
     let cli = Cli::parse();
     match cli.command {
         None => println!("Rufast Framework by kangpcode"),
-        Some(cmd) => handle(cmd),
+        Some(cmd) => handle(cmd, cli.json),
     }
 }
 
-fn handle(cmd: Commands) {
+fn handle(cmd: Commands, json: bool) {
     match cmd {
-        Commands::About => println!("Rufast Framework by kangpcode"),
+        Commands::About => {
+            if json {
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "name": "rufast",
+                        "version": env!("CARGO_PKG_VERSION"),
+                        "author": "kangpcode",
+                    })
+                );
+            } else {
+                println!("Rufast Framework by kangpcode");
+            }
+        }
         Commands::New { name, db } => {
-            println!(
-                "Creating project '{}' (db: {})",
-                name,
-                db.unwrap_or_else(|| "sqlite".into())
-            );
+            let db = db.unwrap_or_else(|| "sqlite".into());
+            match scaffold_project(&name, &db) {
+                Ok(()) => println!("Created project '{name}' (db: {db})"),
+                Err(e) => eprintln!("{e}"),
+            }
         }
         Commands::LibsInstall => println!("Installing libs (rust/js/dart)..."),
         Commands::LibsAdd { pkg } => println!("Adding package: {}", pkg),
