@@ -43,9 +43,11 @@ MIT OR Apache-2.0.
 ## Publishing
 
 Crates are published to crates.io in dependency order (core → compiler → server → desktop → cli).
-Push a `v*` tag (or run the **Publish** workflow) with the `CARGO_REGISTRY_TOKEN` secret set:
+Because `.cargo/config.toml` replaces crates-io with the vendored `libs/crates`, use the
+`publish-crates` alias (adds `--registry crates.io`) or the helper script. Push a `v*` tag
+(or run the **Publish** workflow) with the `CARGO_REGISTRY_TOKEN` secret set:
 
 ```sh
 cargo login
-./scripts/publish.sh
+cargo publish-crates -p rufast-core      # or: ./scripts/publish.sh
 ```

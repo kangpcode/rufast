@@ -1,9 +1,22 @@
 # Rust vendoring configuration for Rufast
+#
+# NOTE: because crates-io is replaced with the vendored directory below, a
+# plain `cargo publish` is rejected ("crates-io is replaced with non-remote-
+# registry source dir"). Publish through the alias or the helper script,
+# which add `--registry crates-io`:
+#
+#   cargo publish-crates -p rufast-core
+#   ./scripts/publish.sh
+#
 [source.crates-io]
 replace-with = "vendored-sources"
 
 [source.vendored-sources]
 directory = "libs/crates"
+
+# Publish to crates.io, bypassing the vendored source replacement.
+[alias]
+publish-crates = "publish --registry crates-io"
 
 # To populate libs/crates run:
 #   cargo vendor libs/crates
