@@ -141,6 +141,20 @@ fn render_directive(d: &crate::ir::IrDirective, out: &mut Vec<String>) {
         DirectiveKind::Auth | DirectiveKind::Guest => {
             out.extend(render_nodes(&d.children));
         }
+        DirectiveKind::Section | DirectiveKind::Slot => {
+            out.extend(render_nodes(&d.children));
+        }
+        DirectiveKind::Extends
+        | DirectiveKind::Include
+        | DirectiveKind::Props
+        | DirectiveKind::Yield
+        | DirectiveKind::Csrf => {
+            out.push(format!(
+                "// {} {}",
+                format!("{:?}", d.kind).to_lowercase(),
+                d.args
+            ));
+        }
         other => {
             out.push(format!(
                 "// deferred directive: {}",
