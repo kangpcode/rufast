@@ -2,7 +2,7 @@
 
 Full-stack, cross-platform framework (Laravel DX, Rust core, Web/Desktop/Mobile).
 
-Version: **0.2.1**
+Version: **0.2.2**
 
 ## Crates
 
@@ -39,3 +39,13 @@ See `AGENTS.md` for roadmap and architecture decisions.
 ## License
 
 MIT OR Apache-2.0.
+
+## Publishing
+
+Crates are published to crates.io in dependency order (core → compiler → server → desktop → cli).
+Push a `v*` tag (or run the **Publish** workflow) with the `CARGO_REGISTRY_TOKEN` secret set:
+
+```sh
+cargo login
+./scripts/publish.sh
+```
