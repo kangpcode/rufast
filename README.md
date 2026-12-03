@@ -10,7 +10,7 @@ Everything ships in a single crate, **`rufast`**:
 
 | Crate | Contents |
 |---|---|
-| `rufast` | Unified Controller, error model, DB (SeaORM), validation, design tokens, `.fast` compiler (Web/Desktop/Mobile backends), Axum server, Tauri IPC bridge + vibrancy, and the `rufast` CLI |
+| `rufast` | Unified Controller, error model, DB (SeaORM), validation, design tokens, `.fast` compiler (Web/Desktop/Mobile backends), Axum server, Tauri IPC bridge + vibrancy, middleware (auth/rate-limit), and the `rufast` CLI |
 
 ## Build & Verify
 
