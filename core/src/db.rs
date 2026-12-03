@@ -35,7 +35,7 @@ impl Db {
         use sea_orm::{ConnectionTrait, Statement};
         let backend = self.conn.get_database_backend();
         self.conn
-            .execute(Statement::from_string(backend, sql.to_string()))
+            .execute(&Statement::from_string(backend, sql.to_string()))
             .await
             .map(|_| ())
             .map_err(|e| RufastError::Database(e.to_string()))
