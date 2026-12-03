@@ -1,4 +1,4 @@
-//! Rufast — full-stack, cross-platform framework (Laravel DX, Rust core).
+//! Rufast — full-stack, cross-platform framework (Rust core).
 //!
 //! Single facade crate containing everything:
 //! - Unified Controller, error model, DB, validation, design tokens.
