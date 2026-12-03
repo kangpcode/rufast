@@ -14,6 +14,7 @@ use uuid::Uuid;
 #[derive(Clone)]
 pub struct AppState {
     pub ctx: Ctx,
+    pub csrf: std::sync::Arc<std::sync::Mutex<String>>,
 }
 
 /// Build the Axum app.
@@ -24,11 +25,15 @@ pub struct AppState {
 /// actions can also be invoked by name.
 pub fn build_app(ctx: Ctx) -> Router {
     init();
-    let state = AppState { ctx };
+    let state = AppState {
+        ctx,
+        csrf: std::sync::Arc::new(std::sync::Mutex::new(Uuid::new_v4().to_string())),
+    };
 
     let mut router: Router<AppState> = Router::new()
         .route("/", get(index_handler))
         .route("/assets/rufast-ui.css", get(stylesheet_handler))
+        .route("/api/csrf", get(csrf_handler))
         .route("/api/{action}", post(action_handler));
 
     for meta in crate::list() {
