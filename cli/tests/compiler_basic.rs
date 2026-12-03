@@ -1,4 +1,4 @@
-use rufast_compiler::{Target, compile, compile_all, compile_web};
+use rufast::{Target, compile, compile_all, compile_web};
 
 #[test]
 fn renders_text_and_interpolation() {

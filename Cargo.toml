@@ -1,11 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
-    "core",
-    "server",
-    "compiler",
     "cli",
-    "desktop",
 ]
 
 [workspace.package]
