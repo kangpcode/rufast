@@ -793,6 +793,18 @@ fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
         ("database/migrations/.gitkeep", String::new()),
         ("database/seeders/.gitkeep", String::new()),
         ("storage/logs/.gitkeep", String::new()),
+        (
+            "Cargo.toml",
+            format!(
+                "[workspace]\nresolver = \"2\"\nmembers = [\"core\"]\n\n[workspace.package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\nlicense = \"MIT OR Apache-2.0\"\n"
+            ),
+        ),
+        (
+            "core/Cargo.toml",
+            format!(
+                "[package]\nname = \"{name}-core\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\nrufast = \"0.3\"\n"
+            ),
+        ),
         ("core/src/lib.rs", format!("// Rufast core for {name}\n")),
     ];
 
