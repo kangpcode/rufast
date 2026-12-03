@@ -119,7 +119,10 @@ async fn index_handler(
         state.ctx.auth.is_some(),
     )
     .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
-    let body = compiled.replace("{$message}", "Hello from Rufast");
+    let token = state.csrf.lock().map(|g| g.clone()).unwrap_or_default();
+    let body = compiled
+        .replace("{$message}", "Hello from Rufast")
+        .replace("__RF_CSRF__", &token);
     let doc = format!(
         r#"<!DOCTYPE html>
 <html lang="en">

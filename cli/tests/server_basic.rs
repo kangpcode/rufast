@@ -119,3 +119,25 @@ async fn serves_design_token_stylesheet() {
     assert!(css.contains("--rf-radius-clay"));
     assert!(css.contains(".rf-glass"));
 }
+
+#[tokio::test]
+async fn csrf_endpoint_issues_token() {
+    let db = Db::connect("sqlite::memory:").await.unwrap();
+    let ctx = Ctx::new(db, Arc::new(AppConfig::default()), "req-csrf".to_string());
+    let app = build_app(ctx);
+
+    let resp = app
+        .oneshot(
+            Request::builder()
+                .uri("/api/csrf")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let bytes = resp.into_body().collect().await.unwrap().to_bytes();
+    let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    let token = body["token"].as_str().unwrap();
+    assert!(!token.is_empty());
+}

@@ -112,7 +112,7 @@ fn render_node(node: &IrNode, out: &mut String) {
                     out.push_str(&format!("{{{{yield {}}}}}", d.args));
                 }
                 DirectiveKind::Csrf => {
-                    out.push_str("<input type=\"hidden\" name=\"_token\" />");
+                    out.push_str("<input type=\"hidden\" name=\"_token\" value=\"__RF_CSRF__\" />");
                 }
                 DirectiveKind::Other(ref s) => {
                     let s = s.clone();
