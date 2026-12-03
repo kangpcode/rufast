@@ -7,7 +7,6 @@ Version: **0.3.0**
 ## Quick Install (Rust / crates.io)
 
 Install the CLI from crates.io, then scaffold a project — the Rust-flavoured
-equivalent of `composer create-project laravel/laravel`:
 
 ```sh
 cargo install rufast
