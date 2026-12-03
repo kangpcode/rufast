@@ -62,9 +62,29 @@ pub fn build_app(ctx: Ctx) -> Router {
 }
 
 /// Start the HTTP server bound to `addr` (e.g. `"127.0.0.1:3000"`).
+///
+/// Gracefully shuts down on Ctrl+C / SIGTERM so in-flight requests can finish.
 pub async fn serve(addr: &str, ctx: Ctx) -> Result<(), std::io::Error> {
     let listener = tokio::net::TcpListener::bind(addr).await?;
-    axum::serve(listener, build_app(ctx)).await
+    axum::serve(listener, build_app(ctx))
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+}
+
+async fn shutdown_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        let mut term = signal(SignalKind::terminate()).ok();
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => {},
+            _ = async { if let Some(s) = term.as_mut() { s.recv().await; } } => {},
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = tokio::signal::ctrl_c().await;
+    }
 }
 
 async fn security_headers(req: Request<axum::body::Body>, next: Next) -> Response {

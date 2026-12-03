@@ -23,7 +23,7 @@ validator = { version = "0.21.0", features = ["derive"] }
 specta = { version = "2.0.0-rc.28", features = ["std", "derive"] }
 sea-orm = { version = "2.0.4", default-features = false }
 dotenvy = "0.15.7"
-tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "signal"] }
 uuid = { version = "1.29.3", features = ["v4", "serde"] }
 axum = { version = "0.8.9", features = ["json", "macros"] }
 tower = "0.5.3"
