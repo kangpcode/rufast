@@ -86,33 +86,6 @@ impl Tokens {
         .expect("builtin design tokens must be valid JSON")
     }
 
-    /// Load design tokens from a JSON file on disk.
-    pub fn from_file(path: impl AsRef<Path>) -> Result<Self, String> {
-        let p = path.as_ref();
-        let raw = std::fs::read_to_string(p)
-            .map_err(|e| format!("failed to read {}: {e}", p.display()))?;
-        Self::from_json_str(&raw).map_err(|e| format!("invalid tokens JSON in {}: {e}", p.display()))
-    }
-
-    /// Built-in default Liquid Glass + Claymorphism token set.
-    pub fn default_builtin() -> Self {
-        Self::from_json_str(
-            r##"{
-  "tints": {
-    "aurora": {
-      "light": { "bg": "#faf5ff", "surface": "#f3e8ff", "text": "#3b0764", "border": "#d8b4fe" },
-      "dark": { "bg": "#1e1b4b", "surface": "#312e81", "text": "#e9d5ff", "border": "#4c1d95" }
-    }
-  },
-  "radius": { "clay": 24, "glass": 20 },
-  "blur": { "glass": 22 },
-  "saturate": { "glass": 180 },
-  "motion": { "duration_ms": 200, "easing": "cubic-bezier(.4,0,.2,1)" }
-}"##,
-        )
-        .expect("builtin design tokens must be valid JSON")
-    }
-
     /// Generate CSS custom properties for every tint (light + dark),
     /// plus reduced-motion and reduced-transparency fallbacks.
     pub fn to_css_variables(&self) -> String {
@@ -373,29 +346,6 @@ mod tests {
             env!("CARGO_MANIFEST_DIR"),
             "/../resources/design-tokens.json"
         );
-        let t = Tokens::from_file(path).expect("resources/design-tokens.json must parse");
-        assert!(t.tints.contains_key("aurora"));
-        assert!(t.tints.contains_key("ocean"));
-        assert!(t.tints.contains_key("sunset"));
-        assert!(t.tints.contains_key("mint"));
-        assert!(t.tints.contains_key("lavender"));
-    }
-
-    #[test]
-    fn generates_stylesheet_and_dart_theme() {
-        let t = Tokens::default_builtin();
-        let sheet = t.to_css_stylesheet();
-        assert!(sheet.contains(".rf-glass"));
-        assert!(sheet.contains(".rf-clay"));
-        assert!(sheet.contains("scale(0.97)"));
-        let dart = t.to_dart_theme_extension();
-        assert!(dart.contains("class RufastTheme"));
-        assert!(dart.contains("aurora"));
-    }
-
-    #[test]
-    fn parses_workspace_design_tokens_json() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../resources/design-tokens.json");
         let t = Tokens::from_file(path).expect("resources/design-tokens.json must parse");
         assert!(t.tints.contains_key("aurora"));
         assert!(t.tints.contains_key("ocean"));
