@@ -17,18 +17,17 @@ pub fn expand_template(template: &Template, loader: &dyn ViewLoader, depth: usiz
     }
 
     // Template inheritance: @extends('layout') + @section('name') ... @endsection.
-    if let Some(layout) = find_extends(&template.nodes) {
-        if let Some(src) = loader.load(&layout) {
-            if let Ok(layout_tpl) = Parser::new(&src).parse() {
-                let sections = collect_sections(&template.nodes, loader, depth + 1);
-                let nodes = replace_yields(layout_tpl.nodes, &sections, loader, depth + 1);
-                let nodes = expand_nodes(nodes, loader, depth + 1);
-                return Template {
-                    nodes,
-                    span: template.span,
-                };
-            }
-        }
+    if let Some(layout) = find_extends(&template.nodes)
+        && let Some(src) = loader.load(&layout)
+        && let Ok(layout_tpl) = Parser::new(&src).parse()
+    {
+        let sections = collect_sections(&template.nodes, loader, depth + 1);
+        let nodes = replace_yields(layout_tpl.nodes, &sections, loader, depth + 1);
+        let nodes = expand_nodes(nodes, loader, depth + 1);
+        return Template {
+            nodes,
+            span: template.span,
+        };
     }
 
     Template {
@@ -43,17 +42,14 @@ fn expand_nodes(nodes: Vec<Node>, loader: &dyn ViewLoader, depth: usize) -> Vec<
         match node {
             Node::Directive(mut d) => {
                 if matches!(d.kind, DirectiveKind::Include) {
-                    if let Some(name) = parse_name(&d.args) {
-                        if depth < MAX_DEPTH {
-                            if let Some(src) = loader.load(&name) {
-                                if let Ok(tpl) = Parser::new(&src).parse() {
-                                    let expanded =
-                                        expand_template(&tpl, loader, depth + 1);
-                                    out.extend(expanded.nodes);
-                                    continue;
-                                }
-                            }
-                        }
+                    if depth < MAX_DEPTH
+                        && let Some(name) = parse_name(&d.args)
+                        && let Some(src) = loader.load(&name)
+                        && let Ok(tpl) = Parser::new(&src).parse()
+                    {
+                        let expanded = expand_template(&tpl, loader, depth + 1);
+                        out.extend(expanded.nodes);
+                        continue;
                     }
                     // Keep unresolved include as-is.
                     d.children = expand_nodes(d.children, loader, depth);
@@ -90,10 +86,10 @@ fn expand_directive(d: Directive, loader: &dyn ViewLoader, depth: usize) -> Dire
 
 fn find_extends(nodes: &[Node]) -> Option<String> {
     for n in nodes {
-        if let Node::Directive(d) = n {
-            if matches!(d.kind, DirectiveKind::Extends) {
-                return parse_name(&d.args);
-            }
+        if let Node::Directive(d) = n
+            && matches!(d.kind, DirectiveKind::Extends)
+        {
+            return parse_name(&d.args);
         }
     }
     None
@@ -107,11 +103,11 @@ fn collect_sections(
     let mut map = HashMap::new();
     for n in nodes {
         if let Node::Directive(d) = n {
-            if matches!(d.kind, DirectiveKind::Section) {
-                if let Some(name) = parse_name(&d.args) {
-                    let body = expand_nodes(d.children.clone(), loader, depth);
-                    map.insert(name, body);
-                }
+            if matches!(d.kind, DirectiveKind::Section)
+                && let Some(name) = parse_name(&d.args)
+            {
+                let body = expand_nodes(d.children.clone(), loader, depth);
+                map.insert(name, body);
             }
             for (_, ns) in &d.branches {
                 for (k, v) in collect_sections(ns, loader, depth) {
@@ -136,11 +132,11 @@ fn replace_yields(
     for node in nodes {
         match node {
             Node::Directive(d) if matches!(d.kind, DirectiveKind::Yield) => {
-                if let Some(name) = parse_name(&d.args) {
-                    if let Some(body) = sections.get(&name) {
-                        out.extend(body.clone());
-                        continue;
-                    }
+                if let Some(name) = parse_name(&d.args)
+                    && let Some(body) = sections.get(&name)
+                {
+                    out.extend(body.clone());
+                    continue;
                 }
                 out.push(Node::Directive(d));
             }
@@ -174,8 +170,7 @@ fn parse_name(args: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::compile::FsViewLoader;
-    use std::path::PathBuf;
+    use std::collections::HashMap;
 
     struct MapLoader(HashMap<String, String>);
     impl ViewLoader for MapLoader {
@@ -187,25 +182,16 @@ mod tests {
     fn loader() -> MapLoader {
         let mut m = HashMap::new();
         m.insert("header".into(), "<Heading>Hi</Heading>".into());
-        m.insert(
-            "layout".into(),
-            "<Page>@yield('content')</Page>".into(),
-        );
+        m.insert("layout".into(), "<Page>@yield('content')</Page>".into());
         MapLoader(m)
     }
 
     #[test]
     fn includes_are_inlined() {
-        let t = Parser::new("<Page>@include('header')</Page>").parse().unwrap();
-        let out = expand_template(&t, &loader(), 0);
-        let html = crate::compile::compile_web_with(
-            "<Page>@include('header')</Page>",
-            &loader(),
-        )
-        .unwrap();
+        let html =
+            crate::compile::compile_web_with("<Page>@include('header')</Page>", &loader()).unwrap();
         assert!(html.contains("<Heading>Hi</Heading>"));
         assert!(!html.contains("include"));
-        let _ = out;
     }
 
     #[test]
@@ -218,10 +204,8 @@ mod tests {
     }
 
     #[test]
-    fn default_fs_loader_is_used_by_compile_web() {
-        // No views dir in test cwd -> include stays unresolved but does not panic.
+    fn missing_include_is_left_unresolved() {
         let html = crate::compile::compile_web("<Page>@include('missing')</Page>").unwrap();
         assert!(html.contains("<Page>"));
-        let _ = FsViewLoader::new(PathBuf::from("resources/views"));
     }
 }

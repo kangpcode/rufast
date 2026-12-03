@@ -1,20 +1,21 @@
-# Rust vendoring configuration for Rufast
+# Rust dependency configuration for Rufast
 #
-# NOTE: because crates-io is replaced with the vendored directory below, a
-# plain `cargo publish` is rejected ("crates-io is replaced with non-remote-
+# Dependencies are stored under libs/crates (NOT a separate vendor/ dir).
+# Because crates-io is replaced with that local directory, a plain
+# `cargo publish` is rejected ("crates-io is replaced with non-remote-
 # registry source dir"). Publish through the alias or the helper script,
 # which add `--registry crates-io`:
 #
-#   cargo publish-crates -p rufast-core
+#   cargo publish-crates -p rufast
 #   ./scripts/publish.sh
 #
 [source.crates-io]
-replace-with = "vendored-sources"
+replace-with = "libs"
 
-[source.vendored-sources]
+[source.libs]
 directory = "libs/crates"
 
-# Publish to crates.io, bypassing the vendored source replacement.
+# Publish to crates.io, bypassing the local libs source.
 [alias]
 publish-crates = "publish --registry crates-io"
 

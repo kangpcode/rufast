@@ -29,7 +29,10 @@ impl std::str::FromStr for Target {
             "web" => Ok(Self::Web),
             "desktop" => Ok(Self::Desktop),
             "mobile" => Ok(Self::Mobile),
-            other => Err(format!("unknown target '{}' (expected web|desktop|mobile)", other)),
+            other => Err(format!(
+                "unknown target '{}' (expected web|desktop|mobile)",
+                other
+            )),
         }
     }
 }
