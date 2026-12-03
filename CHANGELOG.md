@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.11 (2026-12-03)
+- Replaced raster brand assets with consistent SVG icon/square/landscape logos.
+
 ## 0.4.10 (2026-12-03)
 - Added brand assets (icon, square, landscape) and reduced package size.
 

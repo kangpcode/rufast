@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="120" viewBox="0 0 420 120" role="img" aria-label="Rufast logo landscape">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#dea584"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="104" height="104" rx="26" fill="url(#g)"/>
+  <path d="M40 34h22c14 0 22 8 22 18s-8 18-22 18h-10v24H40V34zm12 26h10c6 0 10-3 10-8s-4-8-10-8h-10v16z" fill="#ffffff"/>
+  <text x="132" y="78" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="48" font-weight="700" fill="#1e1b4b">Rufast</text>
+</svg>
