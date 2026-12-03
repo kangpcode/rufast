@@ -1,0 +1,13 @@
+[
+  {
+    "slug": "rufast-fast",
+    "name": "Rufast .fast",
+    "description": "Rufast .fast template extension or asset reference.",
+    "url": "https://github.com/kangpcode/rufast",
+    "website": "https://github.com/kangpcode/rufast",
+    "icon": "Rufast.svg",
+    "tags": ["web-frameworks"],
+    "implies": ["rufast"],
+    "dom": "[src*=\".fast\"], [href*=\".fast\"], [data-template*=\".fast\"]"
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "slug": "rufast",
+    "name": "Rufast",
+    "description": "Full-stack, cross-platform web framework with a Rust core (Axum) and an Astro frontend using .fast templates.",
+    "url": "https://github.com/kangpcode/rufast",
+    "website": "https://github.com/kangpcode/rufast",
+    "icon": "Rufast.svg",
+    "tags": ["web-frameworks"],
+    "implies": ["rust", "astro"],
+    "headers": {
+      "X-Powered-By": "Rufast(?:/([\\d.]+))?",
+      "Server": "Rufast-Rust"
+    },
+    "meta": {
+      "generator": "^Rufast v([\\d.]+)"
+    },
+    "dom": "[data-rufast-version]",
+    "js": {
+      "window.__RUFAST_VERSION__": "^([\\d.]+)"
+    },
+    "version": "\\1"
+  }
+]
