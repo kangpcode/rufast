@@ -32,10 +32,9 @@ impl Db {
 
     /// Execute a single SQL statement (used by the migrator).
     pub async fn execute(&self, sql: &str) -> Result<(), RufastError> {
-        use sea_orm::{ConnectionTrait, Statement};
-        let backend = self.conn.get_database_backend();
+        use sea_orm::ConnectionTrait;
         self.conn
-            .execute(&Statement::from_string(backend, sql.to_string()))
+            .execute_unprepared(sql)
             .await
             .map(|_| ())
             .map_err(|e| RufastError::Database(e.to_string()))
