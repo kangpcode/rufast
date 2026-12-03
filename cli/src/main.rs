@@ -423,7 +423,10 @@ fn handle(cmd: Commands, opts: Opts) -> i32 {
         }
         Commands::DbSeed => with_runtime(|rt| rt.block_on(run_seeders(opts))),
         Commands::Compile { target } => handle_compile(target, opts),
-        Commands::DevWeb | Commands::Serve => with_runtime(|rt| rt.block_on(run_web_server(opts))),
+        Commands::DevWeb => with_runtime(|rt| rt.block_on(run_web_server(opts, None, None))),
+        Commands::Serve { host, port } => {
+            with_runtime(|rt| rt.block_on(run_web_server(opts, host, port)))
+        }
         Commands::DevDesktop => {
             opts.log("Starting dev:desktop (checking tauri CLI)...");
             if tool_version("cargo").is_some() {
