@@ -409,8 +409,7 @@ fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
     for (rel, content) in &files {
         let path = root.join(rel);
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("mkdir {}: {e}", parent.display()))?;
+            fs::create_dir_all(parent).map_err(|e| format!("mkdir {}: {e}", parent.display()))?;
         }
         fs::write(&path, content).map_err(|e| format!("write {}: {e}", path.display()))?;
     }
