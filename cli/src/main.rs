@@ -226,7 +226,13 @@ fn handle(cmd: Commands, opts: Opts) -> i32 {
         }
         Commands::New { name, db, target } => {
             let db = db.unwrap_or_else(|| "sqlite".into());
-            let targets = parse_targets(target.as_deref().unwrap_or("all"));
+            let targets = match parse_targets(target.as_deref().unwrap_or("all")) {
+                Ok(t) => t,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return 2;
+                }
+            };
             opts.debug(&format!(
                 "Scaffolding project '{name}' with db '{db}' and targets {:?}",
                 targets
@@ -1043,10 +1049,10 @@ fn write_stub(path: &str, content: &str, force: bool, opts: Opts) -> i32 {
 
 /// Parse a comma-separated target spec into a normalized list of targets.
 /// Accepted: all, web, desktop, mobile (and comma combinations).
-fn parse_targets(spec: &str) -> Vec<String> {
+fn parse_targets(spec: &str) -> Result<Vec<String>, String> {
     let spec = spec.trim().to_lowercase();
     if spec == "all" || spec.is_empty() {
-        return vec!["web".into(), "desktop".into(), "mobile".into()];
+        return Ok(vec!["web".into(), "desktop".into(), "mobile".into()]);
     }
     let mut out = Vec::new();
     for part in spec.split(',') {
@@ -1064,13 +1070,17 @@ fn parse_targets(spec: &str) -> Vec<String> {
                     }
                 }
             }
-            _ => {}
+            other => {
+                return Err(format!(
+                    "unknown target '{other}'; use web, desktop, mobile, all, or comma combinations"
+                ));
+            }
         }
     }
     if out.is_empty() {
-        vec!["web".into(), "desktop".into(), "mobile".into()]
+        Ok(vec!["web".into(), "desktop".into(), "mobile".into()])
     } else {
-        out
+        Ok(out)
     }
 }
 
