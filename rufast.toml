@@ -1,7 +1,7 @@
 # Rufast framework configuration
 [project]
 name = "rufast"
-version = "0.4.13"
+version = "0.4.14"
 
 [targets]
 web = true

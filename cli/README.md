@@ -7,7 +7,7 @@
 
 Full-stack, cross-platform framework (Rust core, Web/Desktop/Mobile).
 
-Version: **0.4.13**
+Version: **0.4.14**
 
 This crate ships the `rufast` CLI and the unified framework facade used by
 generated projects.
@@ -21,6 +21,7 @@ rufast new myapp --db sqlite --target web,desktop
 cd myapp
 cp .env.example .env
 rufast key:generate
+rufast update [--check]
 rufast migrate:fresh --seed
 rufast serve --host 127.0.0.1 --port 3000
 ```

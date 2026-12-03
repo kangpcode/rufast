@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.14 (2026-12-03)
+- Added `rufast update [--check]` for safe framework updates without overwriting project files.
+
 ## 0.4.13 (2026-12-03)
 - Refined brand identity with cohesive glassmorphism styling.
 
