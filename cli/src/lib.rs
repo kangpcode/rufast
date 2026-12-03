@@ -19,6 +19,7 @@ pub mod validation;
 pub mod ast;
 pub mod backend;
 pub mod compile;
+pub mod expand;
 pub mod ir;
 pub mod parser;
 pub mod span;
@@ -39,7 +40,10 @@ pub use tokens::Tokens;
 pub use validation::{Validate, ValidationErrors};
 
 // Compiler re-exports.
-pub use compile::{Target, compile, compile_all, compile_web};
+pub use compile::{
+    FsViewLoader, Target, ViewLoader, compile, compile_all, compile_all_with, compile_web,
+    compile_web_with, compile_with,
+};
 pub use parser::Parser;
 pub use span::Span;
 
