@@ -59,8 +59,8 @@ async fn index_handler(
         .unwrap_or_else(|| {
             r#"<Page><Heading>Rufast</Heading><Text>{{ $message }}</Text></Page>"#.to_string()
         });
-    let html = compile_web(&template)
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let html =
+        compile_web(&template).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     // Replace interpolation placeholder with a static message for the demo page.
     let html = html.replace("{$message}", "Hello from Rufast");
     Ok(Html(html))

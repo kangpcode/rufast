@@ -200,10 +200,7 @@ fn handle(cmd: Commands, json: bool) {
             }
         }
         Commands::LibsClean { force } => {
-            if !force
-                && !is_ci()
-                && !confirm("Remove libs/crates, libs/js and libs/dart?")
-            {
+            if !force && !is_ci() && !confirm("Remove libs/crates, libs/js and libs/dart?") {
                 println!("Aborted.");
                 return;
             }
