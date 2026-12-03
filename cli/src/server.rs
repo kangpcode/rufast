@@ -85,6 +85,11 @@ async fn security_headers(req: Request<axum::body::Body>, next: Next) -> Respons
     resp
 }
 
+async fn csrf_handler(State(state): State<AppState>) -> Json<Value> {
+    let token = state.csrf.lock().map(|g| g.clone()).unwrap_or_default();
+    Json(serde_json::json!({ "token": token }))
+}
+
 async fn stylesheet_handler() -> impl IntoResponse {
     let tokens = Tokens::from_file("resources/design-tokens.json")
         .unwrap_or_else(|_| Tokens::default_builtin());
