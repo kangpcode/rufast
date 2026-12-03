@@ -2,7 +2,7 @@
 
 Full-stack, cross-platform framework (Laravel DX, Rust core, Web/Desktop/Mobile).
 
-Version: **0.3.0**
+Version: **0.3.1**
 
 ## Quick Install (Rust / crates.io)
 

@@ -808,7 +808,7 @@ fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
         (
             "core/Cargo.toml",
             format!(
-                "[package]\nname = \"{name}-core\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\nrufast = \"0.3\"\n"
+                "[package]\nname = \"{name}-core\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\nrufast = \"0.3.1\"\n"
             ),
         ),
         ("core/src/lib.rs", format!("// Rufast core for {name}\n")),
