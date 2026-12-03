@@ -58,6 +58,33 @@ impl Tokens {
         serde_json::from_str(s)
     }
 
+    /// Load design tokens from a JSON file on disk.
+    pub fn from_file(path: impl AsRef<Path>) -> Result<Self, String> {
+        let p = path.as_ref();
+        let raw = std::fs::read_to_string(p)
+            .map_err(|e| format!("failed to read {}: {e}", p.display()))?;
+        Self::from_json_str(&raw).map_err(|e| format!("invalid tokens JSON in {}: {e}", p.display()))
+    }
+
+    /// Built-in default Liquid Glass + Claymorphism token set.
+    pub fn default_builtin() -> Self {
+        Self::from_json_str(
+            r##"{
+  "tints": {
+    "aurora": {
+      "light": { "bg": "#faf5ff", "surface": "#f3e8ff", "text": "#3b0764", "border": "#d8b4fe" },
+      "dark": { "bg": "#1e1b4b", "surface": "#312e81", "text": "#e9d5ff", "border": "#4c1d95" }
+    }
+  },
+  "radius": { "clay": 24, "glass": 20 },
+  "blur": { "glass": 22 },
+  "saturate": { "glass": 180 },
+  "motion": { "duration_ms": 200, "easing": "cubic-bezier(.4,0,.2,1)" }
+}"##,
+        )
+        .expect("builtin design tokens must be valid JSON")
+    }
+
     /// Generate CSS custom properties for every tint (light + dark),
     /// plus reduced-motion and reduced-transparency fallbacks.
     pub fn to_css_variables(&self) -> String {
@@ -144,10 +171,107 @@ impl Tokens {
         out
     }
 
-    /// Generate a minimal Dart ThemeExtension snippet.
+    /// Generate a complete CSS stylesheet combining `--rf-*` custom properties
+    /// with Liquid Glass & Claymorphism surface classes and RufastUI component defaults.
+    pub fn to_css_stylesheet(&self) -> String {
+        let mut out = self.to_css_variables();
+        out.push_str(
+            r#"
+/* RufastUI: Liquid Glass + Claymorphism Base Styles */
+page, .rf-page {
+  display: block;
+  min-height: 100vh;
+  padding: 2rem 1.5rem;
+  background: var(--rf-color-bg);
+  color: var(--rf-color-text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+}
+liquidnavbar, glasspanel, liquidmodal, .rf-glass {
+  display: block;
+  background: color-mix(in srgb, var(--rf-color-surface) 74%, transparent);
+  backdrop-filter: blur(var(--rf-blur-glass)) saturate(var(--rf-saturate-glass));
+  -webkit-backdrop-filter: blur(var(--rf-blur-glass)) saturate(var(--rf-saturate-glass));
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: var(--rf-radius-glass);
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+  margin-bottom: 1rem;
+}
+claycard, alert, .rf-clay {
+  display: block;
+  background: var(--rf-color-surface);
+  border: 1px solid var(--rf-color-border);
+  border-radius: var(--rf-radius-clay);
+  padding: 1.25rem;
+  box-shadow:
+    0 14px 28px rgba(15, 23, 42, 0.12),
+    inset 3px 3px 6px rgba(255, 255, 255, 0.65),
+    inset -3px -3px 8px rgba(15, 23, 42, 0.10);
+  margin-bottom: 1rem;
+}
+claybutton, .rf-clay-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+  font-weight: 600;
+  padding: 0.7rem 1.35rem;
+  border-radius: var(--rf-radius-clay);
+  border: 1px solid var(--rf-color-border);
+  background: var(--rf-color-surface);
+  color: var(--rf-color-text);
+  box-shadow:
+    0 10px 20px rgba(15, 23, 42, 0.14),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.70),
+    inset -2px -2px 6px rgba(15, 23, 42, 0.12);
+  transition: transform var(--rf-motion-duration) var(--rf-motion-easing),
+              box-shadow var(--rf-motion-duration) var(--rf-motion-easing);
+}
+claybutton:hover, .rf-clay-btn:hover {
+  transform: translateY(-1px);
+}
+claybutton:active, .rf-clay-btn:active {
+  transform: scale(0.97);
+}
+clayinput, .rf-clay-input {
+  display: block;
+  padding: 0.65rem 1rem;
+  border-radius: var(--rf-radius-clay);
+  border: 1px solid var(--rf-color-border);
+  background: var(--rf-color-bg);
+  color: var(--rf-color-text);
+}
+heading { display: block; font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; }
+text { display: block; margin-bottom: 0.5rem; }
+column { display: flex; flex-direction: column; gap: 0.75rem; }
+row { display: flex; flex-direction: row; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+"#,
+        );
+        out
+    }
+
+    /// Generate a Dart `ThemeExtension` and tint palette from the tokens.
     pub fn to_dart_theme_extension(&self) -> String {
+        let mut tints_dart = String::new();
+        for (name, tint) in &self.tints {
+            tints_dart.push_str(&format!(
+                "  '{name}': RufastTintPair(\n    light: RufastTintColors(bg: '{}', surface: '{}', text: '{}', border: '{}'),\n    dark: RufastTintColors(bg: '{}', surface: '{}', text: '{}', border: '{}'),\n  ),\n",
+                tint.light.bg,
+                tint.light.surface,
+                tint.light.text,
+                tint.light.border,
+                tint.dark.bg,
+                tint.dark.surface,
+                tint.dark.text,
+                tint.dark.border,
+            ));
+        }
         format!(
-            "class RufastTheme extends ThemeExtension<RufastTheme> {{\n  final double radiusClay = {};\n  final double radiusGlass = {};\n  final double blurGlass = {};\n  final double saturateGlass = {};\n  final int motionDurationMs = {};\n  const RufastTheme();\n  @override\n  RufastTheme copyWith() => const RufastTheme();\n  @override\n  RufastTheme lerp(covariant RufastTheme? other, double t) => this;\n}}\n",
+            "class RufastTintColors {{\n  final String bg;\n  final String surface;\n  final String text;\n  final String border;\n  const RufastTintColors({{required this.bg, required this.surface, required this.text, required this.border}});\n}}\n\nclass RufastTintPair {{\n  final RufastTintColors light;\n  final RufastTintColors dark;\n  const RufastTintPair({{required this.light, required this.dark}});\n}}\n\nclass RufastTheme extends ThemeExtension<RufastTheme> {{\n  final double radiusClay = {};\n  final double radiusGlass = {};\n  final double blurGlass = {};\n  final double saturateGlass = {};\n  final int motionDurationMs = {};\n  static const Map<String, RufastTintPair> tints = {{\n{tints_dart}  }};\n  const RufastTheme();\n  @override\n  RufastTheme copyWith() => const RufastTheme();\n  @override\n  RufastTheme lerp(covariant RufastTheme? other, double t) => this;\n}}\n",
             self.radius.clay,
             self.radius.glass,
             self.blur.glass,
@@ -201,5 +325,28 @@ mod tests {
         assert!(css.contains("prefers-reduced-motion: reduce"));
         assert!(css.contains("prefers-reduced-transparency: reduce"));
         assert!(css.contains("@supports not"));
+    }
+
+    #[test]
+    fn generates_stylesheet_and_dart_theme() {
+        let t = Tokens::default_builtin();
+        let sheet = t.to_css_stylesheet();
+        assert!(sheet.contains(".rf-glass"));
+        assert!(sheet.contains(".rf-clay"));
+        assert!(sheet.contains("scale(0.97)"));
+        let dart = t.to_dart_theme_extension();
+        assert!(dart.contains("class RufastTheme"));
+        assert!(dart.contains("aurora"));
+    }
+
+    #[test]
+    fn parses_workspace_design_tokens_json() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../resources/design-tokens.json");
+        let t = Tokens::from_file(path).expect("resources/design-tokens.json must parse");
+        assert!(t.tints.contains_key("aurora"));
+        assert!(t.tints.contains_key("ocean"));
+        assert!(t.tints.contains_key("sunset"));
+        assert!(t.tints.contains_key("mint"));
+        assert!(t.tints.contains_key("lavender"));
     }
 }

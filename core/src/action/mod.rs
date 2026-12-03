@@ -150,3 +150,17 @@ fn levenshtein(a: &str, b: &str) -> usize {
     }
     prev[b_chars.len()]
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn registry_suggests_close_action_name() {
+        crate::init();
+        assert!(exists("health.ping"));
+        assert!(!exists("health.pin"));
+        assert_eq!(suggest("health.pin"), Some("health.ping"));
+        assert_eq!(suggest("totally.unrelated.action.name"), None);
+    }
+}
