@@ -42,7 +42,7 @@ pub use validation::{Validate, ValidationErrors};
 // Compiler re-exports.
 pub use compile::{
     FsViewLoader, Target, ViewLoader, compile, compile_all, compile_all_with, compile_web,
-    compile_web_with, compile_with,
+    compile_web_with, compile_web_with_auth, compile_with, compile_with_auth,
 };
 pub use parser::Parser;
 pub use span::Span;

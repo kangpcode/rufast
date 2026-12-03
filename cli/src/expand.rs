@@ -1,7 +1,8 @@
-//! Template expansion: `@include`, `@extends`, `@section`, `@yield`.
+//! Template expansion: `@include`, `@extends`, `@section`, `@yield`, `<x-…>`.
 //!
 //! Expansion happens on the AST before lowering, so every backend benefits.
-//! Views are resolved through a [`crate::compile::ViewLoader`].
+//! Views are resolved through a [`crate::compile::ViewLoader`]. The `auth`
+//! flag drives `@auth` / `@guest`.
 
 use crate::ast::*;
 use crate::compile::ViewLoader;
@@ -10,8 +11,13 @@ use std::collections::HashMap;
 
 const MAX_DEPTH: usize = 16;
 
-/// Expand includes and resolve template inheritance.
-pub fn expand_template(template: &Template, loader: &dyn ViewLoader, depth: usize) -> Template {
+/// Expand includes, resolve inheritance/components, and evaluate auth guards.
+pub fn expand_template(
+    template: &Template,
+    loader: &dyn ViewLoader,
+    depth: usize,
+    auth: bool,
+) -> Template {
     if depth >= MAX_DEPTH {
         return template.clone();
     }
@@ -21,9 +27,9 @@ pub fn expand_template(template: &Template, loader: &dyn ViewLoader, depth: usiz
         && let Some(src) = loader.load(&layout)
         && let Ok(layout_tpl) = Parser::new(&src).parse()
     {
-        let sections = collect_sections(&template.nodes, loader, depth + 1);
-        let nodes = replace_yields(layout_tpl.nodes, &sections, loader, depth + 1);
-        let nodes = expand_nodes(nodes, loader, depth + 1);
+        let sections = collect_sections(&template.nodes, loader, depth + 1, auth);
+        let nodes = replace_yields(layout_tpl.nodes, &sections, loader, depth + 1, auth);
+        let nodes = expand_nodes(nodes, loader, depth + 1, auth);
         return Template {
             nodes,
             span: template.span,
@@ -31,12 +37,12 @@ pub fn expand_template(template: &Template, loader: &dyn ViewLoader, depth: usiz
     }
 
     Template {
-        nodes: expand_nodes(template.nodes.clone(), loader, depth),
+        nodes: expand_nodes(template.nodes.clone(), loader, depth, auth),
         span: template.span,
     }
 }
 
-fn expand_nodes(nodes: Vec<Node>, loader: &dyn ViewLoader, depth: usize) -> Vec<Node> {
+fn expand_nodes(nodes: Vec<Node>, loader: &dyn ViewLoader, depth: usize, auth: bool) -> Vec<Node> {
     let mut out = Vec::new();
     for node in nodes {
         match node {
@@ -47,28 +53,32 @@ fn expand_nodes(nodes: Vec<Node>, loader: &dyn ViewLoader, depth: usize) -> Vec<
                         && let Some(src) = loader.load(&name)
                         && let Ok(tpl) = Parser::new(&src).parse()
                     {
-                        let expanded = expand_template(&tpl, loader, depth + 1);
+                        let expanded = expand_template(&tpl, loader, depth + 1, auth);
                         out.extend(expanded.nodes);
                         continue;
                     }
                     // Keep unresolved include as-is.
-                    d.children = expand_nodes(d.children, loader, depth);
-                    d.branches = d
-                        .branches
-                        .into_iter()
-                        .map(|(c, ns)| (c, expand_nodes(ns, loader, depth)))
-                        .collect();
+                    d.children = expand_nodes(d.children, loader, depth, auth);
+                    d.branches = expand_branches(d.branches, loader, depth, auth);
                     out.push(Node::Directive(d));
+                } else if matches!(d.kind, DirectiveKind::Auth) {
+                    if auth {
+                        out.extend(expand_nodes(d.children, loader, depth, auth));
+                    }
+                } else if matches!(d.kind, DirectiveKind::Guest) {
+                    if !auth {
+                        out.extend(expand_nodes(d.children, loader, depth, auth));
+                    }
                 } else {
-                    out.push(Node::Directive(expand_directive(d, loader, depth)));
+                    out.push(Node::Directive(expand_directive(d, loader, depth, auth)));
                 }
             }
             Node::Component(c) => {
-                if let Some(expanded) = try_expand_component(&c, loader, depth) {
+                if let Some(expanded) = try_expand_component(&c, loader, depth, auth) {
                     out.extend(expanded);
                 } else {
                     let mut c = c;
-                    c.children = expand_nodes(c.children, loader, depth);
+                    c.children = expand_nodes(c.children, loader, depth, auth);
                     out.push(Node::Component(c));
                 }
             }
@@ -78,8 +88,37 @@ fn expand_nodes(nodes: Vec<Node>, loader: &dyn ViewLoader, depth: usize) -> Vec<
     out
 }
 
+fn expand_branches(
+    branches: Vec<(Option<String>, Vec<Node>)>,
+    loader: &dyn ViewLoader,
+    depth: usize,
+    auth: bool,
+) -> Vec<(Option<String>, Vec<Node>)> {
+    branches
+        .into_iter()
+        .map(|(c, ns)| (c, expand_nodes(ns, loader, depth, auth)))
+        .collect()
+}
+
+fn expand_directive(
+    d: Directive,
+    loader: &dyn ViewLoader,
+    depth: usize,
+    auth: bool,
+) -> Directive {
+    let mut d = d;
+    d.children = expand_nodes(d.children, loader, depth, auth);
+    d.branches = expand_branches(d.branches, loader, depth, auth);
+    d
+}
+
 /// Resolve a user component `<x-name>` from `components/<name>.fast`.
-fn try_expand_component(c: &Component, loader: &dyn ViewLoader, depth: usize) -> Option<Vec<Node>> {
+fn try_expand_component(
+    c: &Component,
+    loader: &dyn ViewLoader,
+    depth: usize,
+    auth: bool,
+) -> Option<Vec<Node>> {
     let name = c.name.strip_prefix("x-")?;
     if depth >= MAX_DEPTH {
         return None;
@@ -87,7 +126,7 @@ fn try_expand_component(c: &Component, loader: &dyn ViewLoader, depth: usize) ->
     let src = loader.load(&format!("components/{name}"))?;
     let tpl = Parser::new(&src).parse().ok()?;
     let nodes = apply_props(tpl.nodes, &c.attrs, &c.children);
-    Some(expand_nodes(nodes, loader, depth + 1))
+    Some(expand_nodes(nodes, loader, depth + 1, auth))
 }
 
 /// Substitute component attributes into `$prop` interpolations and `@slot`.
@@ -131,17 +170,6 @@ fn apply_props(nodes: Vec<Node>, attrs: &[(String, String)], slot: &[Node]) -> V
     out
 }
 
-fn expand_directive(d: Directive, loader: &dyn ViewLoader, depth: usize) -> Directive {
-    let mut d = d;
-    d.children = expand_nodes(d.children, loader, depth);
-    d.branches = d
-        .branches
-        .into_iter()
-        .map(|(c, ns)| (c, expand_nodes(ns, loader, depth)))
-        .collect();
-    d
-}
-
 fn find_extends(nodes: &[Node]) -> Option<String> {
     for n in nodes {
         if let Node::Directive(d) = n
@@ -157,6 +185,7 @@ fn collect_sections(
     nodes: &[Node],
     loader: &dyn ViewLoader,
     depth: usize,
+    auth: bool,
 ) -> HashMap<String, Vec<Node>> {
     let mut map = HashMap::new();
     for n in nodes {
@@ -164,15 +193,15 @@ fn collect_sections(
             if matches!(d.kind, DirectiveKind::Section)
                 && let Some(name) = parse_name(&d.args)
             {
-                let body = expand_nodes(d.children.clone(), loader, depth);
+                let body = expand_nodes(d.children.clone(), loader, depth, auth);
                 map.insert(name, body);
             }
             for (_, ns) in &d.branches {
-                for (k, v) in collect_sections(ns, loader, depth) {
+                for (k, v) in collect_sections(ns, loader, depth, auth) {
                     map.insert(k, v);
                 }
             }
-            for (k, v) in collect_sections(&d.children, loader, depth) {
+            for (k, v) in collect_sections(&d.children, loader, depth, auth) {
                 map.insert(k, v);
             }
         }
@@ -185,6 +214,7 @@ fn replace_yields(
     sections: &HashMap<String, Vec<Node>>,
     loader: &dyn ViewLoader,
     depth: usize,
+    auth: bool,
 ) -> Vec<Node> {
     let mut out = Vec::new();
     for node in nodes {
@@ -198,9 +228,11 @@ fn replace_yields(
                 }
                 out.push(Node::Directive(d));
             }
-            Node::Directive(d) => out.push(Node::Directive(expand_directive(d, loader, depth))),
+            Node::Directive(d) => {
+                out.push(Node::Directive(expand_directive(d, loader, depth, auth)))
+            }
             Node::Component(mut c) => {
-                c.children = replace_yields(c.children, sections, loader, depth);
+                c.children = replace_yields(c.children, sections, loader, depth, auth);
                 out.push(Node::Component(c));
             }
             other => out.push(other),
@@ -241,10 +273,7 @@ mod tests {
         let mut m = HashMap::new();
         m.insert("header".into(), "<Heading>Hi</Heading>".into());
         m.insert("layout".into(), "<Page>@yield('content')</Page>".into());
-        m.insert(
-            "components/card".into(),
-            "<ClayCard>@slot</ClayCard>".into(),
-        );
+        m.insert("components/card".into(), "<ClayCard>@slot</ClayCard>".into());
         m.insert(
             "components/box".into(),
             "<ClayCard><Text>{{ $title }}</Text></ClayCard>".into(),
@@ -289,5 +318,18 @@ mod tests {
             crate::compile::compile_web_with("<x-box title=\"Hello\" />", &loader()).unwrap();
         assert!(html.contains("Hello"));
         assert!(!html.contains("$title"));
+    }
+
+    #[test]
+    fn auth_and_guest_are_evaluated() {
+        let src = "@auth<Text>Secret</Text>@endauth @guest<Text>Please log in</Text>@endguest";
+        let anon = crate::compile::compile_web_with(src, &loader()).unwrap();
+        assert!(!anon.contains("Secret"));
+        assert!(anon.contains("Please log in"));
+
+        let logged_in =
+            crate::compile::compile_web_with_auth(src, &loader(), true).unwrap();
+        assert!(logged_in.contains("Secret"));
+        assert!(!logged_in.contains("Please log in"));
     }
 }

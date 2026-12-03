@@ -80,6 +80,15 @@ pub fn compile_web_with(
     compile_with(source, Target::Web, loader)
 }
 
+/// Compile to Web with a custom view loader and auth state.
+pub fn compile_web_with_auth(
+    source: &str,
+    loader: &dyn ViewLoader,
+    auth: bool,
+) -> Result<String, crate::parser::ParseError> {
+    compile_with_auth(source, Target::Web, loader, auth)
+}
+
 /// Compile a `.fast` template to the given target.
 pub fn compile(source: &str, target: Target) -> Result<String, crate::parser::ParseError> {
     compile_with(source, target, &FsViewLoader::default())
@@ -91,9 +100,19 @@ pub fn compile_with(
     target: Target,
     loader: &dyn ViewLoader,
 ) -> Result<String, crate::parser::ParseError> {
+    compile_with_auth(source, target, loader, false)
+}
+
+/// Compile with a custom view loader and auth state.
+pub fn compile_with_auth(
+    source: &str,
+    target: Target,
+    loader: &dyn ViewLoader,
+    auth: bool,
+) -> Result<String, crate::parser::ParseError> {
     let mut parser = Parser::new(source);
     let template = parser.parse()?;
-    let expanded = crate::expand::expand_template(&template, loader, 0);
+    let expanded = crate::expand::expand_template(&template, loader, 0, auth);
     let ir = transform::lower(&expanded);
     Ok(match target {
         Target::Web => WebBackend::render(&ir),
@@ -114,7 +133,7 @@ pub fn compile_all_with(
 ) -> Result<Vec<(Target, String)>, crate::parser::ParseError> {
     let mut parser = Parser::new(source);
     let template = parser.parse()?;
-    let expanded = crate::expand::expand_template(&template, loader, 0);
+    let expanded = crate::expand::expand_template(&template, loader, 0, false);
     let ir = transform::lower(&expanded);
     Ok(vec![
         (Target::Web, WebBackend::render(&ir)),
