@@ -5,12 +5,17 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
-description.workspace = true
 repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/rufast-server"
+readme = "README.md"
+description = "Axum HTTP server and ActionRegistry router for the Rufast framework"
+keywords = ["rufast", "server", "axum", "http", "web"]
+categories = ["web-programming::http-server"]
 
 [dependencies]
-rufast-core = { path = "../core", version = "0.1.2" }
-rufast-compiler = { path = "../compiler", version = "0.1.2" }
+rufast-core = { path = "../core", version = "0.2.0" }
+rufast-compiler = { path = "../compiler", version = "0.2.0" }
 axum = { workspace = true }
 tower = { workspace = true }
 tower-http = { workspace = true }

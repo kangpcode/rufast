@@ -587,7 +587,7 @@ fn handle_doctor(opts: Opts) -> i32 {
             "tool": tool,
             "ok": ok,
             "version": ver,
-            "fix": if ok { ValueRef::None } else { ValueRef::Str(fix) }.as_option(),
+            "fix": if ok { None } else { Some(fix) },
         }));
     }
 
@@ -609,20 +609,6 @@ fn handle_doctor(opts: Opts) -> i32 {
         }
     }
     0
-}
-
-enum ValueRef<'a> {
-    None,
-    Str(&'a str),
-}
-
-impl<'a> ValueRef<'a> {
-    fn as_option(self) -> Option<&'a str> {
-        match self {
-            Self::None => None,
-            Self::Str(s) => Some(s),
-        }
-    }
 }
 
 fn handle_compile(target: Option<String>, opts: Opts) -> i32 {

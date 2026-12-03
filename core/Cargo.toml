@@ -5,8 +5,13 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
-description.workspace = true
 repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/rufast-core"
+readme = "README.md"
+description = "Core runtime, unified action registry, error model, database helpers, and design tokens for Rufast"
+keywords = ["rufast", "framework", "fullstack", "axum", "validation"]
+categories = ["web-programming", "asynchronous"]
 
 [features]
 default = ["sqlite"]

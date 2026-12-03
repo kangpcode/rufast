@@ -5,17 +5,22 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
-description.workspace = true
 repository.workspace = true
+homepage.workspace = true
+documentation = "https://docs.rs/rufast-cli"
+readme = "README.md"
+description = "CLI tool (`rufast`) for scaffolding, compiling, migrating, and building Rufast apps"
+keywords = ["rufast", "cli", "scaffolding", "fullstack", "codegen"]
+categories = ["command-line-utilities", "development-tools"]
 
 [[bin]]
 name = "rufast"
 path = "src/main.rs"
 
 [dependencies]
-rufast-core = { path = "../core", version = "0.1.2" }
-rufast-compiler = { path = "../compiler", version = "0.1.2" }
-rufast-server = { path = "../server", version = "0.1.2" }
+rufast-core = { path = "../core", version = "0.2.0" }
+rufast-compiler = { path = "../compiler", version = "0.2.0" }
+rufast-server = { path = "../server", version = "0.2.0" }
 clap = { workspace = true }
 uuid = { workspace = true }
 tokio = { workspace = true }
