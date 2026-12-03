@@ -4,6 +4,27 @@ Full-stack, cross-platform framework (Laravel DX, Rust core, Web/Desktop/Mobile)
 
 Version: **0.3.0**
 
+## Quick Install (Rust / crates.io)
+
+Install the CLI from crates.io, then scaffold a project — the Rust-flavoured
+equivalent of `composer create-project laravel/laravel`:
+
+```sh
+cargo install rufast
+rufast new myapp --db sqlite        # alias: rufast create-project myapp
+cd myapp
+cp .env.example .env
+rufast key:generate
+rufast migrate:fresh --seed
+rufast serve --host 127.0.0.1 --port 3000
+```
+
+One-liner (installs + scaffolds):
+
+```sh
+cargo install rufast && rufast new myapp --db sqlite
+```
+
 ## Crate
 
 Everything ships in a single crate, **`rufast`**:
@@ -33,6 +54,8 @@ rufast migrate:fresh --seed
 rufast compile --target all
 ```
 
+Global flags: `--verbose`, `--quiet`, `--no-ansi`, `--json`.
+
 ## Structure
 
 See `AGENTS.md` for roadmap and architecture decisions.
@@ -51,4 +74,10 @@ Because `.cargo/config.toml` replaces crates-io with the vendored `libs/crates`,
 ```sh
 cargo login
 cargo publish-crates -p rufast           # or: ./scripts/publish.sh
+```
+
+Quick install after publishing:
+
+```sh
+cargo install rufast
 ```
