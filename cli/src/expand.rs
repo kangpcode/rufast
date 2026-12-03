@@ -86,18 +86,12 @@ fn try_expand_component(c: &Component, loader: &dyn ViewLoader, depth: usize) ->
     }
     let src = loader.load(&format!("components/{name}"))?;
     let tpl = Parser::new(&src).parse().ok()?;
-    let nodes = apply_props(tpl.nodes, &c.attrs, &c.children, loader, depth + 1);
+    let nodes = apply_props(tpl.nodes, &c.attrs, &c.children);
     Some(expand_nodes(nodes, loader, depth + 1))
 }
 
 /// Substitute component attributes into `$prop` interpolations and `@slot`.
-fn apply_props(
-    nodes: Vec<Node>,
-    attrs: &[(String, String)],
-    slot: &[Node],
-    loader: &dyn ViewLoader,
-    depth: usize,
-) -> Vec<Node> {
+fn apply_props(nodes: Vec<Node>, attrs: &[(String, String)], slot: &[Node]) -> Vec<Node> {
     let mut out = Vec::new();
     for node in nodes {
         match node {
@@ -118,17 +112,17 @@ fn apply_props(
                 } else if matches!(d.kind, DirectiveKind::Props) {
                     // `@props` only declares names; nothing to emit.
                 } else {
-                    d.children = apply_props(d.children, attrs, slot, loader, depth);
+                    d.children = apply_props(d.children, attrs, slot);
                     d.branches = d
                         .branches
                         .into_iter()
-                        .map(|(c, ns)| (c, apply_props(ns, attrs, slot, loader, depth)))
+                        .map(|(c, ns)| (c, apply_props(ns, attrs, slot)))
                         .collect();
                     out.push(Node::Directive(d));
                 }
             }
             Node::Component(mut c) => {
-                c.children = apply_props(c.children, attrs, slot, loader, depth);
+                c.children = apply_props(c.children, attrs, slot);
                 out.push(Node::Component(c));
             }
             other => out.push(other),
