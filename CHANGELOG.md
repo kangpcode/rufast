@@ -2,6 +2,10 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.9 (2026-12-03)
+- Added GitHub Release workflow with `.crate` assets.
+- Consistent version bump and release automation.
+
 ## 0.4.6 (2026-12-03)
 - Added benchmark comparison guide (`docs/BENCHMARKS.md`).
 - Removed "Laravel DX" wording from public docs.
