@@ -34,3 +34,7 @@ Thumbs.db
 
 # Local-only agent instructions
 AGENTS.md
+
+# Astro
+sass-web/node_modules/
+sass-web/dist/
