@@ -19,4 +19,3 @@ class RufastApiClient {
     return jsonDecode(resp.body) as Map<String, dynamic>;
   }
 }
-EOF

@@ -26,4 +26,3 @@
   "saturate": { "glass": 180 },
   "motion": { "duration_ms": 200, "easing": "cubic-bezier(.4,0,.2,1)" }
 }
-EOF

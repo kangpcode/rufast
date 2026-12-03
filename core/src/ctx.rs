@@ -13,10 +13,25 @@ pub struct AuthUser {
 }
 
 /// Shared configuration handle.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct AppConfig {
     pub app_key: String,
     pub env: String,
+    pub host: String,
+    pub port: u16,
+    pub database_url: String,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            app_key: String::new(),
+            env: "development".to_string(),
+            host: "127.0.0.1".to_string(),
+            port: 3000,
+            database_url: "sqlite://storage/rufast.db?mode=rwc".to_string(),
+        }
+    }
 }
 
 impl AppConfig {
@@ -26,7 +41,19 @@ impl AppConfig {
         Self {
             app_key: std::env::var("APP_KEY").unwrap_or_default(),
             env: std::env::var("APP_ENV").unwrap_or_else(|_| "development".to_string()),
+            host: std::env::var("HOST").unwrap_or_else(|_| "127.0.0.1".to_string()),
+            port: std::env::var("PORT")
+                .ok()
+                .and_then(|v| v.parse::<u16>().ok())
+                .unwrap_or(3000),
+            database_url: std::env::var("DATABASE_URL")
+                .unwrap_or_else(|_| "sqlite://storage/rufast.db?mode=rwc".to_string()),
         }
+    }
+
+    /// Return the `host:port` socket address string.
+    pub fn bind_addr(&self) -> String {
+        format!("{}:{}", self.host, self.port)
     }
 
     pub fn is_production(&self) -> bool {

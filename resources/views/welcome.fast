@@ -1,0 +1,16 @@
+{{-- Welcome view for Rufast --}}
+<Page tint="aurora" theme="auto">
+  <LiquidNavbar surface="liquid">
+    <Heading>Rufast Framework</Heading>
+    <Text>Laravel DX · Rust Core · Web / Desktop / Mobile</Text>
+  </LiquidNavbar>
+  <GlassPanel surface="liquid" elevation="medium">
+    <Heading>Welcome</Heading>
+    <Text>{{ $message }}</Text>
+    <ClayCard surface="clay" elevation="soft">
+      <Row>
+        <ClayButton action="health.ping">Check Health</ClayButton>
+      </Row>
+    </ClayCard>
+  </GlassPanel>
+</Page>

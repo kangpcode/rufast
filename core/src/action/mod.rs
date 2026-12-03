@@ -89,6 +89,26 @@ pub fn list() -> Vec<ActionMeta> {
         .collect()
 }
 
+/// Check whether an action with the given name is registered.
+pub fn exists(name: &str) -> bool {
+    REGISTRY
+        .lock()
+        .expect("registry lock")
+        .iter()
+        .any(|e| e.name == name)
+}
+
+/// Suggest the closest registered action name for typo diagnostics.
+pub fn suggest(name: &str) -> Option<&'static str> {
+    let guard = REGISTRY.lock().expect("registry lock");
+    guard
+        .iter()
+        .map(|e| (e.name, levenshtein(name, e.name)))
+        .filter(|(_, dist)| *dist <= 4)
+        .min_by_key(|(_, dist)| *dist)
+        .map(|(n, _)| n)
+}
+
 pub async fn dispatch(ctx: Ctx, name: &str, input: Value) -> Result<Value, RufastError> {
     let invoke = {
         let guard = REGISTRY.lock().expect("registry lock");
@@ -96,7 +116,37 @@ pub async fn dispatch(ctx: Ctx, name: &str, input: Value) -> Result<Value, Rufas
             .iter()
             .find(|e| e.name == name)
             .map(|e| e.invoke.clone())
-            .ok_or_else(|| RufastError::NotFound(format!("action '{}' not found", name)))?
+            .ok_or_else(|| {
+                let suggestion = guard
+                    .iter()
+                    .map(|e| (e.name, levenshtein(name, e.name)))
+                    .filter(|(_, dist)| *dist <= 4)
+                    .min_by_key(|(_, dist)| *dist)
+                    .map(|(n, _)| n);
+                match suggestion {
+                    Some(s) => {
+                        RufastError::NotFound(format!("action '{}' not found; did you mean '{}'?", name, s))
+                    }
+                    None => RufastError::NotFound(format!("action '{}' not found", name)),
+                }
+            })?
     };
     invoke(ctx, input).await
+}
+
+fn levenshtein(a: &str, b: &str) -> usize {
+    let b_chars: Vec<char> = b.chars().collect();
+    let mut prev: Vec<usize> = (0..=b_chars.len()).collect();
+    let mut curr = vec![0; b_chars.len() + 1];
+    for (i, ca) in a.chars().enumerate() {
+        curr[0] = i + 1;
+        for (j, cb) in b_chars.iter().enumerate() {
+            let cost = usize::from(ca != *cb);
+            curr[j + 1] = (prev[j + 1] + 1)
+                .min(curr[j] + 1)
+                .min(prev[j] + cost);
+        }
+        std::mem::swap(&mut prev, &mut curr);
+    }
+    prev[b_chars.len()]
 }

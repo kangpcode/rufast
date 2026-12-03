@@ -7,7 +7,7 @@ pub mod error;
 pub mod tokens;
 pub mod validation;
 
-pub use action::{Action, dispatch, list, register};
+pub use action::{Action, ActionMeta, dispatch, exists, list, register, suggest};
 pub use ctx::{AppConfig, AuthUser, Ctx};
 pub use db::{Db, connect_from_env};
 pub use error::{IpcError, RufastError};
