@@ -7,7 +7,7 @@ use axum::{
     routing::post,
 };
 use http_body_util::BodyExt;
-use rufast_core::{AppConfig, Ctx, Db, RufastError, action, init};
+use rufast_core::{AppConfig, Ctx, Db, action, init};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use tower::ServiceExt;

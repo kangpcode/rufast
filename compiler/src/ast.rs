@@ -3,6 +3,7 @@ use crate::span::Span;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Node {
     Text { value: String, span: Span },
+    Comment { value: String, span: Span },
     Interpolation { expr: String, raw: bool, span: Span },
     Directive(Directive),
     Component(Component),

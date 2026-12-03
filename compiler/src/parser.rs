@@ -100,10 +100,29 @@ impl<'a> Parser<'a> {
         if self.starts_with("@") {
             return Ok(Some(self.parse_directive()?));
         }
+        if self.starts_with("{{--") {
+            return Ok(Some(self.parse_comment()?));
+        }
         if self.starts_with("{{") || self.starts_with("{!!") {
             return Ok(Some(self.parse_interpolation()?));
         }
         Ok(None)
+    }
+
+    fn parse_comment(&mut self) -> Result<Node, ParseError> {
+        let start = self.pos;
+        // consume "{{--"
+        self.pos += 4;
+        let search = &self.src[self.pos..];
+        let idx = search.find("--}}").ok_or_else(|| {
+            self.err("unterminated comment", start, "expected closing '--}}'")
+        })?;
+        let value = search[..idx].trim().to_string();
+        self.pos += idx + 4;
+        Ok(Node::Comment {
+            value,
+            span: Span::new(start, self.pos),
+        })
     }
 
     fn parse_interpolation(&mut self) -> Result<Node, ParseError> {

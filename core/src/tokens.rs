@@ -57,16 +57,13 @@ impl Tokens {
         serde_json::from_str(s)
     }
 
-    /// Generate CSS custom properties for the default (aurora) tint.
+    /// Generate CSS custom properties for every tint (light + dark),
+    /// plus reduced-motion and reduced-transparency fallbacks.
     pub fn to_css_variables(&self) -> String {
         let mut out = String::new();
+
+        // Base (theme-independent) tokens + default tint (first declared).
         out.push_str(":root {\n");
-        if let Some(tint) = self.tints.get("aurora") {
-            out.push_str(&format!(
-                "  --rf-color-bg: {};\n  --rf-color-surface: {};\n  --rf-color-text: {};\n  --rf-color-border: {};\n",
-                tint.light.bg, tint.light.surface, tint.light.text, tint.light.border
-            ));
-        }
         out.push_str(&format!("  --rf-radius-clay: {}px;\n", self.radius.clay));
         out.push_str(&format!("  --rf-radius-glass: {}px;\n", self.radius.glass));
         out.push_str(&format!("  --rf-blur-glass: {}px;\n", self.blur.glass));
@@ -75,10 +72,77 @@ impl Tokens {
             self.saturate.glass
         ));
         out.push_str(&format!(
-            "  --rf-motion-duration: {}ms;\n  --rf-motion-easing: {};\n",
-            self.motion.duration_ms, self.motion.easing
+            "  --rf-motion-duration: {}ms;\n",
+            self.motion.duration_ms
         ));
+        out.push_str(&format!(
+            "  --rf-motion-easing: {};\n",
+            self.motion.easing
+        ));
+        if let Some((name, tint)) = self.tints.iter().next() {
+            out.push_str(&format!("  /* default tint: {} (light) */\n", name));
+            push_colors(&mut out, "  ", &tint.light);
+        }
+        out.push_str("}\n\n");
+
+        // Per-tint light overrides.
+        for (name, tint) in &self.tints {
+            out.push_str(&format!("[data-tint=\"{}\"] {{\n", name));
+            push_colors(&mut out, "  ", &tint.light);
+            out.push_str("}\n");
+        }
+        out.push('\n');
+
+        // Dark mode via media query (auto) and explicit attribute.
+        let dark = self.dark_rules("  ");
+        out.push_str("@media (prefers-color-scheme: dark) {\n");
+        out.push_str(&dark);
+        out.push_str("}\n\n");
+        out.push_str("[data-theme=\"dark\"] {\n");
+        out.push_str(&self.dark_rules("  "));
+        out.push_str("}\n\n");
+
+        // Fallback when backdrop-filter is unsupported: solid-ish surface.
+        let fallback_surface = self
+            .tints
+            .values()
+            .next()
+            .map(|t| t.light.surface.clone())
+            .unwrap_or_else(|| "rgba(255,255,255,0.9)".to_string());
+        out.push_str("@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {\n");
+        out.push_str(&format!(
+            "  .rf-glass {{ background: {}; }}\n",
+            fallback_surface
+        ));
+        out.push_str("}\n\n");
+
+        // Reduced transparency: drop the blur, keep a readable surface.
+        out.push_str("@media (prefers-reduced-transparency: reduce) {\n");
+        out.push_str("  .rf-glass { backdrop-filter: none; -webkit-backdrop-filter: none; }\n");
+        out.push_str("}\n\n");
+
+        // Reduced motion: neutralise animation durations.
+        out.push_str("@media (prefers-reduced-motion: reduce) {\n");
+        out.push_str("  :root { --rf-motion-duration: 0ms; }\n");
         out.push_str("}\n");
+
+        out
+    }
+
+    /// Build the dark-mode colour rules (default + per-tint) at a given indent.
+    fn dark_rules(&self, indent: &str) -> String {
+        let mut out = String::new();
+        if let Some((name, tint)) = self.tints.iter().next() {
+            out.push_str(&format!("{} /* dark default tint: {} */\n", indent, name));
+            out.push_str(&format!("{}:root {{\n", indent));
+            push_colors(&mut out, &format!("{}  ", indent), &tint.dark);
+            out.push_str(&format!("{}}}\n", indent));
+        }
+        for (name, tint) in &self.tints {
+            out.push_str(&format!("{}[data-tint=\"{}\"] {{\n", indent, name));
+            push_colors(&mut out, &format!("{}  ", indent), &tint.dark);
+            out.push_str(&format!("{}}}\n", indent));
+        }
         out
     }
 
@@ -89,6 +153,13 @@ impl Tokens {
             self.radius.clay, self.blur.glass
         )
     }
+}
+
+fn push_colors(out: &mut String, indent: &str, c: &ColorSet) {
+    out.push_str(&format!("{indent}--rf-color-bg: {};\n", c.bg));
+    out.push_str(&format!("{indent}--rf-color-surface: {};\n", c.surface));
+    out.push_str(&format!("{indent}--rf-color-text: {};\n", c.text));
+    out.push_str(&format!("{indent}--rf-color-border: {};\n", c.border));
 }
 
 #[cfg(test)]
@@ -121,5 +192,12 @@ mod tests {
         let css = t.to_css_variables();
         assert!(css.contains("--rf-radius-clay: 24px;"));
         assert!(css.contains("--rf-blur-glass: 22px;"));
+        // Per-tint + dark + accessibility fallbacks are emitted.
+        assert!(css.contains("[data-tint=\"aurora\"]"));
+        assert!(css.contains("prefers-color-scheme: dark"));
+        assert!(css.contains("[data-theme=\"dark\"]"));
+        assert!(css.contains("prefers-reduced-motion: reduce"));
+        assert!(css.contains("prefers-reduced-transparency: reduce"));
+        assert!(css.contains("@supports not"));
     }
 }

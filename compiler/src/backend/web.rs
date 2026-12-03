@@ -21,6 +21,7 @@ fn esc(s: &str) -> String {
 fn render_node(node: &IrNode, out: &mut String) {
     match node {
         IrNode::Text { value, .. } => out.push_str(&esc(value)),
+        IrNode::Comment { .. } => {}
         IrNode::Interpolation { expr, raw, .. } => {
             if *raw {
                 out.push_str(&format!("{{!! {} !!}}", expr));

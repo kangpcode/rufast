@@ -14,6 +14,10 @@ fn lower_node(n: &ast::Node) -> IrNode {
             value: value.clone(),
             span: *span,
         },
+        ast::Node::Comment { value, span } => IrNode::Comment {
+            value: value.clone(),
+            span: *span,
+        },
         ast::Node::Interpolation { expr, raw, span } => IrNode::Interpolation {
             expr: expr.clone(),
             raw: *raw,

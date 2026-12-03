@@ -1,4 +1,4 @@
-{-- demo view --}
+{{-- demo view --}}
 <Page>
   <Heading>demo</Heading>
 </Page>

@@ -1,10 +1,23 @@
-use rufast_compiler::compile_web;
+use rufast_compiler::{Target, compile, compile_all, compile_web};
 
 #[test]
 fn renders_text_and_interpolation() {
     let src = "Hello {{ $name }}!";
     let out = compile_web(src).unwrap();
     assert_eq!(out, "Hello {$name}!");
+}
+
+#[test]
+fn strips_comments() {
+    let src = "{{-- a comment --}}<Page>Hi</Page>";
+    let out = compile_web(src).unwrap();
+    assert_eq!(out, "<Page>Hi</Page>");
+}
+
+#[test]
+fn unterminated_comment_is_error() {
+    let src = "{{-- never closed";
+    assert!(compile_web(src).is_err());
 }
 
 #[test]
@@ -20,4 +33,33 @@ fn renders_if() {
     let out = compile_web(src).unwrap();
     println!("OUT: {:?}", out);
     assert!(out.contains("{#if $show}"));
+}
+
+#[test]
+fn desktop_matches_web_and_mobile_emits_dart() {
+    let src = "<Page><Heading>Hi</Heading></Page>";
+
+    let web = compile(src, Target::Web).unwrap();
+    let desktop = compile(src, Target::Desktop).unwrap();
+    assert_eq!(web, desktop, "desktop output should match web");
+
+    let mobile = compile(src, Target::Mobile).unwrap();
+    assert!(mobile.contains("Widget rufastView()"));
+    assert!(mobile.contains("RufastComponent(name: 'Page'"));
+}
+
+#[test]
+fn compile_all_covers_every_target() {
+    let out = compile_all("Hi").unwrap();
+    assert_eq!(out.len(), 3);
+    assert_eq!(out[0].0, Target::Web);
+    assert_eq!(out[1].0, Target::Desktop);
+    assert_eq!(out[2].0, Target::Mobile);
+}
+
+#[test]
+fn target_parses_from_str() {
+    assert_eq!("web".parse::<Target>().unwrap(), Target::Web);
+    assert_eq!("mobile".parse::<Target>().unwrap(), Target::Mobile);
+    assert!("nope".parse::<Target>().is_err());
 }

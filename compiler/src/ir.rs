@@ -4,6 +4,7 @@ use crate::span::Span;
 #[derive(Debug, Clone)]
 pub enum IrNode {
     Text { value: String, span: Span },
+    Comment { value: String, span: Span },
     Interpolation { expr: String, raw: bool, span: Span },
     Directive(IrDirective),
     Component(IrComponent),

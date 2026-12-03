@@ -10,7 +10,7 @@ pub mod validation;
 pub use action::{Action, dispatch, list, register};
 pub use ctx::{AppConfig, AuthUser, Ctx};
 pub use db::{Db, connect_from_env};
-pub use error::RufastError;
+pub use error::{IpcError, RufastError};
 pub use tokens::Tokens;
 pub use validation::{Validate, ValidationErrors};
 

@@ -123,6 +123,15 @@ pub struct IpcError {
     pub status: u16,
 }
 
+impl IpcError {
+    /// Build an IPC error carrying the originating request id.
+    pub fn new(e: &RufastError, request_id: impl Into<String>) -> Self {
+        let mut ipc = IpcError::from(e);
+        ipc.request_id = request_id.into();
+        ipc
+    }
+}
+
 impl From<&RufastError> for IpcError {
     fn from(e: &RufastError) -> Self {
         let (message, errors) = match e {
