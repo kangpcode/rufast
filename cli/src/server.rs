@@ -82,6 +82,13 @@ async fn security_headers(req: Request<axum::body::Body>, next: Next) -> Respons
         HeaderName::from_static("referrer-policy"),
         HeaderValue::from_static("strict-origin-when-cross-origin"),
     );
+    // Technology fingerprint (detectable by Wappalyzer and similar tools).
+    if let Ok(v) = HeaderValue::from_str(&format!("Rufast/{}", env!("CARGO_PKG_VERSION"))) {
+        headers.insert(HeaderName::from_static("x-powered-by"), v);
+    }
+    if let Ok(v) = HeaderValue::from_str("Rufast-Rust") {
+        headers.insert(HeaderName::from_static("server"), v);
+    }
     resp
 }
 
@@ -123,17 +130,20 @@ async fn index_handler(
     let body = compiled
         .replace("{$message}", "Hello from Rufast")
         .replace("__RF_CSRF__", &token);
+    let version = env!("CARGO_PKG_VERSION");
     let doc = format!(
         r#"<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-rufast-version="{version}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="generator" content="Rufast v{version} (Astro)" />
   <title>Rufast Framework</title>
   <link rel="stylesheet" href="/assets/rufast-ui.css" />
 </head>
 <body>
 {body}
+<script>window.__RUFAST_VERSION__ = "{version}";</script>
 <script>
 document.addEventListener('click', async (e) => {{
   const btn = e.target.closest('[action]');
