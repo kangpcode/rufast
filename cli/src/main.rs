@@ -93,6 +93,8 @@ enum Commands {
     MigrateFresh {
         #[arg(long)]
         seed: bool,
+        #[arg(long)]
+        force: bool,
     },
     #[command(name = "route:list")]
     RouteList,
@@ -257,8 +259,32 @@ fn handle(cmd: Commands, json: bool) {
                 std::process::exit(1);
             }
         }
-        Commands::MigrateFresh { seed } => {
-            println!("Fresh migration (seed: {})...", seed);
+        Commands::MigrateFresh { seed, force } => {
+            if !force
+                && !is_ci()
+                && !confirm("This will drop all data and re-run migrations. Continue?")
+            {
+                println!("Aborted.");
+                return;
+            }
+            let rt = match tokio::runtime::Runtime::new() {
+                Ok(rt) => rt,
+                Err(e) => {
+                    eprintln!("cannot start async runtime: {e}");
+                    return;
+                }
+            };
+            if let Some(file) = sqlite_file(&database_url()) {
+                let _ = fs::remove_file(&file);
+                println!("Removed {file}");
+            }
+            let mut code = rt.block_on(run_migrations());
+            if seed && code == 0 {
+                code = rt.block_on(run_seeders());
+            }
+            if code != 0 {
+                std::process::exit(1);
+            }
         }
         Commands::RouteList => {
             init_core();
@@ -291,7 +317,18 @@ fn handle(cmd: Commands, json: bool) {
             }
             println!("Generated APP_KEY");
         }
-        Commands::DbSeed => println!("Seeding database..."),
+        Commands::DbSeed => {
+            let rt = match tokio::runtime::Runtime::new() {
+                Ok(rt) => rt,
+                Err(e) => {
+                    eprintln!("cannot start async runtime: {e}");
+                    return;
+                }
+            };
+            if rt.block_on(run_seeders()) != 0 {
+                std::process::exit(1);
+            }
+        }
         Commands::Compile { target } => {
             let spec = target.unwrap_or_else(|| "all".into());
             let targets: Vec<rufast_compiler::Target> = if spec == "all" {
@@ -419,6 +456,8 @@ fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
 /// Run every `*.sql` migration in `database/migrations` (sorted by name).
 /// Returns 0 on success, 1 if any migration failed.
 async fn run_migrations() -> i32 {
+    let url = database_url();
+    ensure_sqlite_parent(&url);
     let db = match rufast_core::connect_from_env().await {
         Ok(db) => db,
         Err(e) => {
@@ -466,6 +505,99 @@ async fn run_migrations() -> i32 {
     }
 
     if failed > 0 { 1 } else { 0 }
+}
+
+/// Run every `*.sql` seeder in `database/seeders` (sorted by name).
+async fn run_seeders() -> i32 {
+    let url = database_url();
+    ensure_sqlite_parent(&url);
+    let db = match rufast_core::connect_from_env().await {
+        Ok(db) => db,
+        Err(e) => {
+            eprintln!("database connect failed: {e}");
+            return 1;
+        }
+    };
+
+    let dir = Path::new("database/seeders");
+    let mut files: Vec<_> = match fs::read_dir(dir) {
+        Ok(rd) => rd
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|x| x == "sql"))
+            .collect(),
+        Err(_) => Vec::new(),
+    };
+    files.sort();
+
+    if files.is_empty() {
+        println!("No seeders found in {}.", dir.display());
+        return 0;
+    }
+
+    let mut failed = 0;
+    for file in files {
+        let sql = match fs::read_to_string(&file) {
+            Ok(s) => s,
+            Err(e) => {
+                eprintln!("cannot read {}: {e}", file.display());
+                failed += 1;
+                continue;
+            }
+        };
+        if sql.trim().is_empty() {
+            continue;
+        }
+        match db.execute(&sql).await {
+            Ok(()) => println!("Seeded {}", file.display()),
+            Err(e) => {
+                eprintln!("Seeder {} failed: {e}", file.display());
+                failed += 1;
+            }
+        }
+    }
+
+    if failed > 0 { 1 } else { 0 }
+}
+
+/// Read `DATABASE_URL` (or the sqlite default).
+fn database_url() -> String {
+    std::env::var("DATABASE_URL")
+        .unwrap_or_else(|_| "sqlite://storage/rufast.db?mode=rwc".to_string())
+}
+
+/// Extract the file path from a `sqlite://` URL, if it is one.
+fn sqlite_file(url: &str) -> Option<String> {
+    let rest = url.strip_prefix("sqlite://")?;
+    let path = rest.split('?').next().unwrap_or(rest);
+    if path.is_empty() || path == ":memory:" {
+        return None;
+    }
+    Some(path.to_string())
+}
+
+/// Create the parent directory of a sqlite file so connecting can succeed.
+fn ensure_sqlite_parent(url: &str) {
+    if let Some(file) = sqlite_file(url)
+        && let Some(parent) = Path::new(&file).parent()
+    {
+        let _ = fs::create_dir_all(parent);
+    }
+}
+
+fn is_ci() -> bool {
+    std::env::var("CI").is_ok_and(|v| v == "true" || v == "1")
+}
+
+fn confirm(prompt: &str) -> bool {
+    use std::io::Write;
+    print!("{prompt} [y/N] ");
+    let _ = std::io::stdout().flush();
+    let mut s = String::new();
+    if std::io::stdin().read_line(&mut s).is_err() {
+        return false;
+    }
+    matches!(s.trim().to_lowercase().as_str(), "y" | "yes")
 }
 
 fn write_stub(path: &str, content: &str, force: bool) {
@@ -545,5 +677,15 @@ mod tests {
     fn snake_case_conversion() {
         assert_eq!(to_snake("UserProfile"), "user_profile");
         assert_eq!(to_snake("Order"), "order");
+    }
+
+    #[test]
+    fn parses_sqlite_file() {
+        assert_eq!(
+            sqlite_file("sqlite://storage/app.db?mode=rwc"),
+            Some("storage/app.db".to_string())
+        );
+        assert_eq!(sqlite_file("sqlite::memory:"), None);
+        assert_eq!(sqlite_file("postgres://localhost/db"), None);
     }
 }
