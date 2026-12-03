@@ -508,7 +508,7 @@ fn with_runtime<F: FnOnce(&tokio::runtime::Runtime) -> i32>(f: F) -> i32 {
     }
 }
 
-async fn run_web_server(opts: Opts) -> i32 {
+async fn run_web_server(opts: Opts, host: Option<String>, port: Option<u16>) -> i32 {
     let cfg = AppConfig::from_env();
     ensure_sqlite_parent(&cfg.database_url);
     let db = match rufast::Db::connect(&cfg.database_url).await {
@@ -518,7 +518,12 @@ async fn run_web_server(opts: Opts) -> i32 {
             return 1;
         }
     };
-    let addr = cfg.bind_addr();
+    let addr = match (host, port) {
+        (Some(h), Some(p)) => format!("{h}:{p}"),
+        (Some(h), None) => format!("{h}:{}", cfg.port),
+        (None, Some(p)) => format!("{}:{}", cfg.host, p),
+        (None, None) => cfg.bind_addr(),
+    };
     let ctx = Ctx::new(db, Arc::new(cfg), "boot".to_string());
     opts.log(&format!("Rufast server listening on http://{addr}"));
     if let Err(e) = rufast::serve(&addr, ctx).await {
