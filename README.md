@@ -6,7 +6,7 @@
 
 Full-stack, cross-platform framework (Rust core, Web/Desktop/Mobile).
 
-Version: **0.4.7**
+Version: **0.4.8**
 
 ## Quick Install (Rust / crates.io)
 
@@ -64,6 +64,14 @@ Global flags: `--verbose`, `--quiet`, `--no-ansi`, `--json`.
 ## Structure
 
 See `AGENTS.md` for roadmap and architecture decisions.
+
+## Comparison & Benchmarks
+
+- Feature matrix and security/stability notes: `docs/COMPARISON.md`
+- Reproducible benchmark methodology: `docs/BENCHMARKS.md`
+
+Rufast is built on Axum/Tokio; performance is in the same class as Axum.
+All numbers must be measured on your own hardware — see the docs above.
 
 ## License
 
