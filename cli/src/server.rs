@@ -103,8 +103,12 @@ async fn index_handler(
     .unwrap_or_else(|| {
         r#"<Page><Heading>Rufast</Heading><Text>{{ $message }}</Text></Page>"#.to_string()
     });
-    let compiled = compile_web_with_auth(&template, &FsViewLoader::default(), state.ctx.auth.is_some())
-        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    let compiled = compile_web_with_auth(
+        &template,
+        &FsViewLoader::default(),
+        state.ctx.auth.is_some(),
+    )
+    .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
     let body = compiled.replace("{$message}", "Hello from Rufast");
     let doc = format!(
         r#"<!DOCTYPE html>

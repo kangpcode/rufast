@@ -100,12 +100,7 @@ fn expand_branches(
         .collect()
 }
 
-fn expand_directive(
-    d: Directive,
-    loader: &dyn ViewLoader,
-    depth: usize,
-    auth: bool,
-) -> Directive {
+fn expand_directive(d: Directive, loader: &dyn ViewLoader, depth: usize, auth: bool) -> Directive {
     let mut d = d;
     d.children = expand_nodes(d.children, loader, depth, auth);
     d.branches = expand_branches(d.branches, loader, depth, auth);
@@ -273,7 +268,10 @@ mod tests {
         let mut m = HashMap::new();
         m.insert("header".into(), "<Heading>Hi</Heading>".into());
         m.insert("layout".into(), "<Page>@yield('content')</Page>".into());
-        m.insert("components/card".into(), "<ClayCard>@slot</ClayCard>".into());
+        m.insert(
+            "components/card".into(),
+            "<ClayCard>@slot</ClayCard>".into(),
+        );
         m.insert(
             "components/box".into(),
             "<ClayCard><Text>{{ $title }}</Text></ClayCard>".into(),
@@ -327,8 +325,7 @@ mod tests {
         assert!(!anon.contains("Secret"));
         assert!(anon.contains("Please log in"));
 
-        let logged_in =
-            crate::compile::compile_web_with_auth(src, &loader(), true).unwrap();
+        let logged_in = crate::compile::compile_web_with_auth(src, &loader(), true).unwrap();
         assert!(logged_in.contains("Secret"));
         assert!(!logged_in.contains("Please log in"));
     }
