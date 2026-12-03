@@ -2,6 +2,9 @@
 
 All notable changes to Rufast are documented here.
 
+## 0.4.21 (2026-12-03)
+- Added built-in modules: fasthash, fastjson, fasttext.
+
 ## 0.4.20 (2026-12-03)
 - Added built-in modules: fastauth, fastconfig, fastid, fastlog, faststorage, fasttime.
 
