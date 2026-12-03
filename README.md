@@ -10,7 +10,7 @@ Everything ships in a single crate, **`rufast`**:
 
 | Crate | Contents |
 |---|---|
-| `rufast` | Unified Controller, error model, DB (SeaORM), validation, design tokens, `.fast` compiler (Web/Desktop/Mobile backends, `@include`/`@extends`/`@section`/`@yield`, `<x-…>` components with props/slots, auth-aware `@auth`/`@guest`), Axum server, Tauri IPC bridge + vibrancy, middleware (auth/rate-limit), and the `rufast` CLI |
+| `rufast` | Unified Controller, error model, DB (SeaORM), validation, design tokens, `.fast` compiler (Web/Desktop/Mobile backends, `@include`/`@extends`/`@section`/`@yield`, `<x-…>` components with props/slots, auth-aware `@auth`/`@guest`, `@csrf`), Axum server (CSRF token endpoint, security headers), Tauri IPC bridge + vibrancy, middleware (auth/rate-limit), and the `rufast` CLI |
 
 Dependencies live in `libs/crates` (no separate `vendor/` directory); see `.cargo/config.toml`.
 
