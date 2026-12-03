@@ -128,6 +128,12 @@ enum Commands {
     KeyGenerate,
     #[command(name = "db:seed")]
     DbSeed,
+    Serve {
+        #[arg(long)]
+        host: Option<String>,
+        #[arg(long)]
+        port: Option<u16>,
+    },
     #[command(name = "compile")]
     Compile {
         #[arg(long)]

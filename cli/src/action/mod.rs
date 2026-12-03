@@ -110,6 +110,11 @@ pub fn suggest(name: &str) -> Option<&'static str> {
 }
 
 pub async fn dispatch(ctx: Ctx, name: &str, input: Value) -> Result<Value, RufastError> {
+    // Run the middleware pipeline before the action.
+    for mw in crate::middleware::all() {
+        mw.before(&ctx, name, &input).await?;
+    }
+
     let invoke = {
         let guard = REGISTRY.lock().expect("registry lock");
         guard

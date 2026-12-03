@@ -26,6 +26,7 @@ pub mod transform;
 
 // Server + desktop.
 pub mod desktop;
+pub mod middleware;
 pub mod server;
 pub mod vibrancy;
 
@@ -44,6 +45,7 @@ pub use span::Span;
 
 // Server + desktop re-exports.
 pub use desktop::{IpcBridge, VibrancyMode, apply_vibrancy};
+pub use middleware::{Middleware, RateLimiter, RequireAuth, use_middleware};
 pub use server::{AppState, build_app, serve};
 
 /// Register all built-in actions.
