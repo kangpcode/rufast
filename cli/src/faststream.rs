@@ -10,8 +10,7 @@ use tokio_stream::wrappers::IntervalStream;
 
 /// Axum handler that streams a heartbeat event every second.
 pub async fn sse_handler() -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
-    let stream = IntervalStream::new(interval(Duration::from_secs(1))).map(|_| {
-        Ok(Event::default().event("heartbeat").data("rufast"))
-    }));
-    Sse::new(stream).keep_alive(true)
+    let stream = IntervalStream::new(interval(Duration::from_secs(1)))
+        .map(|_| Ok(Event::default().event("heartbeat").data("rufast")));
+    Sse::new(stream).keep_alive(axum::response::sse::KeepAlive::default())
 }
