@@ -19,6 +19,21 @@ pub struct AppConfig {
     pub env: String,
 }
 
+impl AppConfig {
+    /// Load configuration from the environment (and `.env` if present).
+    pub fn from_env() -> Self {
+        dotenvy::dotenv().ok();
+        Self {
+            app_key: std::env::var("APP_KEY").unwrap_or_default(),
+            env: std::env::var("APP_ENV").unwrap_or_else(|_| "development".to_string()),
+        }
+    }
+
+    pub fn is_production(&self) -> bool {
+        self.env == "production"
+    }
+}
+
 /// Execution context for an action.
 #[derive(Clone)]
 pub struct Ctx {
@@ -50,5 +65,19 @@ impl std::fmt::Debug for Ctx {
             .field("auth", &self.auth)
             .field("request_id", &self.request_id)
             .finish()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn config_from_env_reads_app_key() {
+        // SAFETY: single-threaded test; we set and read our own variable.
+        unsafe { std::env::set_var("APP_KEY", "test-key-123") };
+        let cfg = AppConfig::from_env();
+        assert_eq!(cfg.app_key, "test-key-123");
+        assert!(!cfg.is_production());
     }
 }

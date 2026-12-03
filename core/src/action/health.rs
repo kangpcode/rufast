@@ -15,6 +15,7 @@ pub struct HealthPingInput {
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub struct HealthPingOutput {
     pub status: String,
+    pub db: String,
     pub echo: Option<String>,
     pub request_id: String,
 }
@@ -31,8 +32,13 @@ impl Action for HealthPing {
     type Output = HealthPingOutput;
 
     async fn handle(ctx: Ctx, input: Self::Input) -> Result<Self::Output, RufastError> {
+        let db = match ctx.db.connection().ping().await {
+            Ok(()) => "ok".to_string(),
+            Err(e) => return Err(RufastError::Database(e.to_string())),
+        };
         Ok(HealthPingOutput {
             status: "ok".to_string(),
+            db,
             echo: input.message,
             request_id: ctx.request_id,
         })

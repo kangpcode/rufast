@@ -63,3 +63,18 @@ fn target_parses_from_str() {
     assert_eq!("mobile".parse::<Target>().unwrap(), Target::Mobile);
     assert!("nope".parse::<Target>().is_err());
 }
+
+#[test]
+fn mobile_lowers_if_to_collection_if() {
+    let src = "@if ($show)Yes @else No @endif";
+    let out = compile(src, Target::Mobile).unwrap();
+    assert!(out.contains("if (show)"), "out: {out}");
+    assert!(out.contains("else"), "out: {out}");
+}
+
+#[test]
+fn mobile_lowers_foreach_to_map() {
+    let src = "@foreach ($items as $item)<Text>{{ $item }}</Text>@endforeach";
+    let out = compile(src, Target::Mobile).unwrap();
+    assert!(out.contains("...items.map((item) =>"), "out: {out}");
+}

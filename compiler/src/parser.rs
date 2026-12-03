@@ -114,9 +114,9 @@ impl<'a> Parser<'a> {
         // consume "{{--"
         self.pos += 4;
         let search = &self.src[self.pos..];
-        let idx = search.find("--}}").ok_or_else(|| {
-            self.err("unterminated comment", start, "expected closing '--}}'")
-        })?;
+        let idx = search
+            .find("--}}")
+            .ok_or_else(|| self.err("unterminated comment", start, "expected closing '--}}'"))?;
         let value = search[..idx].trim().to_string();
         self.pos += idx + 4;
         Ok(Node::Comment {

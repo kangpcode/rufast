@@ -75,10 +75,7 @@ impl Tokens {
             "  --rf-motion-duration: {}ms;\n",
             self.motion.duration_ms
         ));
-        out.push_str(&format!(
-            "  --rf-motion-easing: {};\n",
-            self.motion.easing
-        ));
+        out.push_str(&format!("  --rf-motion-easing: {};\n", self.motion.easing));
         if let Some((name, tint)) = self.tints.iter().next() {
             out.push_str(&format!("  /* default tint: {} (light) */\n", name));
             push_colors(&mut out, "  ", &tint.light);
@@ -149,8 +146,12 @@ impl Tokens {
     /// Generate a minimal Dart ThemeExtension snippet.
     pub fn to_dart_theme_extension(&self) -> String {
         format!(
-            "class RufastTheme extends ThemeExtension<RufastTheme> {{\n  final double radiusClay = {};\n  final double blurGlass = {};\n  const RufastTheme();\n  @override\n  RufastTheme copyWith() => const RufastTheme();\n  @override\n  RufastTheme lerp(covariant RufastTheme? other, double t) => this;\n}}\n",
-            self.radius.clay, self.blur.glass
+            "class RufastTheme extends ThemeExtension<RufastTheme> {{\n  final double radiusClay = {};\n  final double radiusGlass = {};\n  final double blurGlass = {};\n  final double saturateGlass = {};\n  final int motionDurationMs = {};\n  const RufastTheme();\n  @override\n  RufastTheme copyWith() => const RufastTheme();\n  @override\n  RufastTheme lerp(covariant RufastTheme? other, double t) => this;\n}}\n",
+            self.radius.clay,
+            self.radius.glass,
+            self.blur.glass,
+            self.saturate.glass,
+            self.motion.duration_ms
         )
     }
 }

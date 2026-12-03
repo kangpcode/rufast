@@ -1,9 +1,11 @@
+use axum::routing::MethodFilter;
 use axum::{
     Json, Router,
+    body::Bytes,
     extract::{Path, State},
-    http::StatusCode,
+    http::{Method, StatusCode},
     response::Html,
-    routing::{get, post},
+    routing::{get, on, post},
 };
 use rufast_compiler::compile_web;
 use rufast_core::{Ctx, action, init};
@@ -15,14 +17,36 @@ pub struct AppState {
     pub ctx: Ctx,
 }
 
+/// Build the Axum app.
+///
+/// Routes are derived from the `ActionRegistry`: every action that declares
+/// an `http = "METHOD /path"` metadata entry gets a real route honouring that
+/// method. A generic `POST /api/{action}` fallback is always available so
+/// actions can also be invoked by name.
 pub fn build_app(ctx: Ctx) -> Router {
     init();
     let state = AppState { ctx };
-    Router::new()
+
+    let mut router: Router<AppState> = Router::new()
         .route("/", get(index_handler))
-        .route("/api/{action}", post(action_handler))
-        .layer(CorsLayer::permissive())
-        .with_state(state)
+        .route("/api/{action}", post(action_handler));
+
+    for meta in rufast_core::list() {
+        let Some(http) = meta.http else { continue };
+        let Some((method, path)) = split_http(http) else {
+            continue;
+        };
+        let Some(filter) = method_filter(method) else {
+            continue;
+        };
+        let name = meta.name;
+        let handler = move |State(state): State<AppState>, body: Bytes| async move {
+            run_action(state, name, parse_body(body)).await
+        };
+        router = router.route(&path, on(filter, handler));
+    }
+
+    router.layer(CorsLayer::permissive()).with_state(state)
 }
 
 async fn index_handler(
@@ -41,7 +65,11 @@ async fn action_handler(
     Path(action_name): Path<String>,
     Json(payload): Json<Value>,
 ) -> (StatusCode, Json<Value>) {
-    match action::dispatch(state.ctx.clone(), &action_name, payload).await {
+    run_action(state, &action_name, payload).await
+}
+
+async fn run_action(state: AppState, name: &str, payload: Value) -> (StatusCode, Json<Value>) {
+    match action::dispatch(state.ctx.clone(), name, payload).await {
         Ok(v) => (StatusCode::OK, Json(v)),
         Err(e) => {
             let status =
@@ -49,4 +77,38 @@ async fn action_handler(
             (status, Json(e.to_json(&state.ctx.request_id)))
         }
     }
+}
+
+/// Parse a body that may be empty (GET) or a JSON object.
+fn parse_body(bytes: Bytes) -> Value {
+    if bytes.is_empty() {
+        serde_json::json!({})
+    } else {
+        serde_json::from_slice(&bytes).unwrap_or_else(|_| serde_json::json!({}))
+    }
+}
+
+/// Split `"GET /api/health/ping"` into `(Method, "/api/health/ping")`.
+fn split_http(s: &str) -> Option<(Method, String)> {
+    let (method, path) = s.split_once(' ')?;
+    let method = Method::from_bytes(method.as_bytes()).ok()?;
+    let path = path.trim().to_string();
+    if path.is_empty() {
+        return None;
+    }
+    Some((method, path))
+}
+
+/// Map an `http::Method` to the `MethodFilter` accepted by `axum::routing::on`.
+fn method_filter(method: Method) -> Option<MethodFilter> {
+    Some(match method {
+        Method::GET => MethodFilter::GET,
+        Method::POST => MethodFilter::POST,
+        Method::PUT => MethodFilter::PUT,
+        Method::PATCH => MethodFilter::PATCH,
+        Method::DELETE => MethodFilter::DELETE,
+        Method::HEAD => MethodFilter::HEAD,
+        Method::OPTIONS => MethodFilter::OPTIONS,
+        _ => return None,
+    })
 }
