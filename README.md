@@ -4,15 +4,13 @@ Full-stack, cross-platform framework (Laravel DX, Rust core, Web/Desktop/Mobile)
 
 Version: **0.2.2**
 
-## Crates
+## Crate
 
-| Crate | Description |
+Everything ships in a single crate, **`rufast`**:
+
+| Crate | Contents |
 |---|---|
-| `rufast` | Facade crate + `rufast` CLI (scaffolding, compiling, migrating, building) |
-| `rufast-core` | Unified Controller, error model, DB, validation, design tokens |
-| `rufast-compiler` | `.fast` lexer/parser/AST/IR + Web/Desktop/Mobile backends |
-| `rufast-server` | Axum server (views + action endpoints) |
-| `rufast-desktop` | Tauri IPC bridge + vibrancy |
+| `rufast` | Unified Controller, error model, DB (SeaORM), validation, design tokens, `.fast` compiler (Web/Desktop/Mobile backends), Axum server, Tauri IPC bridge + vibrancy, and the `rufast` CLI |
 
 ## Build & Verify
 
@@ -26,7 +24,7 @@ cargo fmt --check
 ## CLI
 
 ```sh
-cargo run -p rufast-cli -- --help
+cargo run -p rufast -- --help
 rufast new myapp --db sqlite
 rufast migrate:fresh --seed
 rufast compile --target all
@@ -42,12 +40,12 @@ MIT OR Apache-2.0.
 
 ## Publishing
 
-Crates are published to crates.io in dependency order (core → compiler → server → desktop → **rufast**).
+A single crate, **`rufast`**, is published to crates.io.
 Because `.cargo/config.toml` replaces crates-io with the vendored `libs/crates`, use the
 `publish-crates` alias (adds `--registry crates.io`) or the helper script. Push a `v*` tag
 (or run the **Publish** workflow) with the `CARGO_REGISTRY_TOKEN` secret set:
 
 ```sh
 cargo login
-cargo publish-crates -p rufast-core      # or: ./scripts/publish.sh
+cargo publish-crates -p rufast           # or: ./scripts/publish.sh
 ```

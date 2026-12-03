@@ -32,7 +32,24 @@ Pertahankan keputusan ini. Jika menurut Anda ada yang keliru, ajukan di "Risiko 
 
 | Area | Keputusan |
 |---|---|
-| Parser `.fast` | `winnow` (hand-written parser) untuk kontrol error & recovery; `pest` hanya jika grammar PEG terbukti lebih jelas |
+| Parser `.fast` | `winnow` (hand-written parser) untuk kontrol error & reco
+￼
+￼
+￼
+Reasoning
+Build passes. Now test/clippy/fmt.
+
+Build sukses. Test/clippy/fmt.
+
+￼
+Shell
+Shell
+Test clippy fmt merged
+￼
+Reasoning
+Two test failures in core_action_http_ipc.rs at line 19 and 67: Db::connect("sqlite::memory:") returns Err? Line 19 is .expect("db"). Let me see. Actually the test uses rufast::Db::connect(...)? After sed, rufast_core:: → rufast::. Db::connect is fine. Why fail? Maybe because multiple tests run in parallel and init() registers health action; but the registry is global and register dedups. Hmm.
+
+Wait line 19: let db = Db::connect("sqlite::memory:").await.expect("db");. If it panics, connect failed. Why would sqlite memory fail now? Possibly because the merged crate enables sea-orm features differently? cli/Cargo.toml sea-orm = { workspace = true } where workspace sea-orm has default-features = false. The core crate previously may have enabled sqlite feature. Let me check: workspace.dependencies sea-orm = { version = "2.0.4", default-features = false }. Core Cargo.toml likely added features ["sqlx-sqlite", "runtime-tokio-rustls"] etc. When merged into cli, I didn't add features! So sea-orm has no driver → connect fails.very; `pest` hanya jika grammar PEG terbukti lebih jelas |
 | Diagnostik | `miette` + `thiserror`, dengan source span di setiap node AST |
 | Pipeline compiler | `.fast` → **Lexer/Parser → AST → IR (semantic, platform-agnostic) → Backend** (`WebBackend`, `DesktopBackend`, `MobileBackend`) |
 | Ekspresi di template | **Mini expression language** aman: `$var`, `$a->b`, `$a['k']`, literal, `== != < > && \|\| !`, pemanggilan helper whitelisted. Tidak ada eval Rust |

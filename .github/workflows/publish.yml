@@ -34,7 +34,7 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
           set -euo pipefail
-          for crate in rufast-core rufast-compiler rufast-server rufast-desktop rufast; do
+          for crate in rufast; do
             echo "==> Publishing ${crate}"
             cargo publish --registry crates-io -p "${crate}"
             # Give crates.io's index a moment to propagate the new version.

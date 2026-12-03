@@ -11,7 +11,7 @@ if [[ -z "${CARGO_REGISTRY_TOKEN:-}" ]]; then
   exit 1
 fi
 
-for crate in rufast-core rufast-compiler rufast-server rufast-desktop rufast; do
+for crate in rufast; do
   echo "==> Publishing ${crate}"
   cargo publish --registry crates-io -p "${crate}"
   sleep 30
