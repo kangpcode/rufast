@@ -27,7 +27,13 @@ pub mod transform;
 
 // Server + desktop.
 pub mod desktop;
+pub mod fastauth;
 pub mod fastcache;
+pub mod fastconfig;
+pub mod fastid;
+pub mod fastlog;
+pub mod faststorage;
+pub mod fasttime;
 pub mod fastqueue;
 pub mod fastsocket;
 pub mod faststream;
