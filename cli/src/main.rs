@@ -49,6 +49,8 @@ enum Commands {
         name: String,
         #[arg(long)]
         db: Option<String>,
+        #[arg(long = "target", alias = "targets", default_value = "all")]
+        target: Option<String>,
     },
     #[command(name = "libs:install")]
     LibsInstall,
@@ -222,15 +224,29 @@ fn handle(cmd: Commands, opts: Opts) -> i32 {
             }
             0
         }
-        Commands::New { name, db } => {
+        Commands::New { name, db, target } => {
             let db = db.unwrap_or_else(|| "sqlite".into());
-            opts.debug(&format!("Scaffolding project '{name}' with db '{db}'"));
-            match scaffold_project(&name, &db) {
+            let targets = parse_targets(target.as_deref().unwrap_or("all"));
+            opts.debug(&format!(
+                "Scaffolding project '{name}' with db '{db}' and targets {:?}",
+                targets
+            ));
+            match scaffold_project(&name, &db, &targets) {
                 Ok(()) => {
                     if opts.json {
-                        println!("{}", serde_json::json!({ "created": name, "database": db }));
+                        println!(
+                            "{}",
+                            serde_json::json!({
+                                "created": name,
+                                "database": db,
+                                "targets": targets,
+                            })
+                        );
                     } else {
-                        opts.log(&format!("Created project '{name}' (db: {db})"));
+                        opts.log(&format!(
+                            "Created project '{name}' (db: {db}, targets: {})",
+                            targets.join(",")
+                        ));
                     }
                     0
                 }
@@ -747,7 +763,7 @@ fn collect_fast_files(dir: &Path) -> Vec<PathBuf> {
     out
 }
 
-fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
+fn scaffold_project(name: &str, db: &str, targets: &[String]) -> Result<(), String> {
     let project_name = Path::new(name)
         .file_name()
         .and_then(|s| s.to_str())
@@ -774,12 +790,17 @@ fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
 }
 "##;
 
-    let files: Vec<(&str, String)> = vec![
+    let mut files: Vec<(&str, String)> = vec![
         (
             "rufast.toml",
-            format!(
-                "[project]\nname = \"{name}\"\nversion = \"0.1.0\"\n\n[database]\ndefault = \"{db}\"\n"
-            ),
+            {
+                let web = targets.iter().any(|t| t == "web");
+                let desktop = targets.iter().any(|t| t == "desktop");
+                let mobile = targets.iter().any(|t| t == "mobile");
+                format!(
+                    "[project]\nname = \"{name}\"\nversion = \"0.1.0\"\n\n[targets]\nweb = {web}\ndesktop = {desktop}\nmobile = {mobile}\n\n[database]\ndefault = \"{db}\"\n"
+                )
+            },
         ),
         (
             ".env.example",
@@ -808,11 +829,32 @@ fn scaffold_project(name: &str, db: &str) -> Result<(), String> {
         (
             "core/Cargo.toml",
             format!(
-                "[package]\nname = \"{name}-core\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\nrufast = \"0.3.1\"\n"
+                "[package]\nname = \"{name}-core\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\nrufast = \"0.4\"\n"
             ),
         ),
         ("core/src/lib.rs", format!("// Rufast core for {name}\n")),
     ];
+
+    if targets.iter().any(|t| t == "desktop") {
+        files.push((
+            "desktop/README.md",
+            format!("# {name} Desktop (Tauri)\n\nRun with `rufast dev:desktop`.\n"),
+        ));
+        files.push(("desktop/.gitkeep", String::new()));
+    }
+    if targets.iter().any(|t| t == "mobile") {
+        files.push((
+            "mobile/README.md",
+            format!("# {name} Mobile (Flutter)\n\nRun with `rufast dev:mobile`.\n"),
+        ));
+        files.push(("mobile/.gitkeep", String::new()));
+    }
+    if targets.iter().any(|t| t == "web") {
+        files.push((
+            "resources/views/layouts/app.fast",
+            "{{-- base layout --}}\n<Page>\n  @yield('content')\n</Page>\n".to_string(),
+        ));
+    }
 
     for (rel, content) in &files {
         let path = root.join(rel);
@@ -991,6 +1033,39 @@ fn write_stub(path: &str, content: &str, force: bool, opts: Opts) -> i32 {
     }
 }
 
+/// Parse a comma-separated target spec into a normalized list of targets.
+/// Accepted: all, web, desktop, mobile (and comma combinations).
+fn parse_targets(spec: &str) -> Vec<String> {
+    let spec = spec.trim().to_lowercase();
+    if spec == "all" || spec.is_empty() {
+        return vec!["web".into(), "desktop".into(), "mobile".into()];
+    }
+    let mut out = Vec::new();
+    for part in spec.split(',') {
+        let p = part.trim();
+        match p {
+            "web" | "desktop" | "mobile" => {
+                if !out.iter().any(|x| x == p) {
+                    out.push(p.to_string());
+                }
+            }
+            "all" => {
+                for t in ["web", "desktop", "mobile"] {
+                    if !out.iter().any(|x| x == t) {
+                        out.push(t.to_string());
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    if out.is_empty() {
+        vec!["web".into(), "desktop".into(), "mobile".into()]
+    } else {
+        out
+    }
+}
+
 fn to_snake(s: &str) -> String {
     let mut out = String::new();
     for (i, c) in s.chars().enumerate() {
@@ -1048,7 +1123,7 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         let name = dir.to_str().unwrap().to_string();
 
-        scaffold_project(&name, "sqlite").expect("scaffold");
+        scaffold_project(&name, "sqlite", &["web".to_string(), "desktop".to_string(), "mobile".to_string()]).expect("scaffold");
 
         assert!(dir.join("rufast.toml").exists());
         assert!(dir.join("resources/views/welcome.fast").exists());
@@ -1067,7 +1142,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("rufast-new-exists-{}", std::process::id()));
         let _ = fs::create_dir_all(&dir);
         let name = dir.to_str().unwrap().to_string();
-        assert!(scaffold_project(&name, "sqlite").is_err());
+        assert!(scaffold_project(&name, "sqlite", &["web".to_string()]).is_err());
         let _ = fs::remove_dir_all(&dir);
     }
 

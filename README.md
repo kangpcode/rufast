@@ -2,7 +2,7 @@
 
 Full-stack, cross-platform framework (Laravel DX, Rust core, Web/Desktop/Mobile).
 
-Version: **0.3.1**
+Version: **0.4.0**
 
 ## Quick Install (Rust / crates.io)
 
@@ -11,6 +11,8 @@ Install the CLI from crates.io, then scaffold a project — the Rust-flavoured
 ```sh
 cargo install rufast
 rufast new myapp --db sqlite        # alias: rufast create-project myapp
+# pilih target: --target web | desktop | mobile | all (default all), atau kombinasi: web,desktop
+rufast new myapp --db sqlite --target web,desktop
 cd myapp
 cp .env.example .env
 rufast key:generate
